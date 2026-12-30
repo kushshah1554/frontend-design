@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { motion } from "@/lib/motion";
 import { world } from "@/lib/world";
 
 const COUNT = 10, CLIPS = 8, PLAYING = 5;
@@ -75,7 +76,7 @@ export function makeCards() {
         inFront.push({ clip, z: mesh.position.z });
       });
       inFront.sort((p, q) => q.z - p.z);
-      play(new Set(inFront.slice(0, PLAYING).map((c) => c.clip)));
+      play(new Set(motion.paused ? [] : inFront.slice(0, PLAYING).map((c) => c.clip)));
     },
   };
 }

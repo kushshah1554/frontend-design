@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { motion } from "@/lib/motion";
 
 type Props = {
   /** Path in public/media without the ending. "tech/1" plays tech/1.mp4 over the poster tech/1.webp. */
@@ -21,14 +22,17 @@ export default function LoopVideo({ name, className }: Props) {
       v.preload = "auto";
       v.src = `/media/${name}.mp4`;
     }, { [margin]: "150%" });
-    const visible = new IntersectionObserver(([e]) => {
+    let onScreen = false;
+    const sync = () => {
       // play() rejects when the file is missing or the clip leaves again at once. The poster stays.
-      if (e.isIntersecting) v.play().catch(() => {});
+      if (onScreen && !motion.paused) v.play().catch(() => {});
       else v.pause();
-    });
+    };
+    const visible = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; sync(); });
+    const unwatch = motion.on(sync);
     near.observe(v);
     visible.observe(v);
-    return () => { near.disconnect(); visible.disconnect(); };
+    return () => { near.disconnect(); visible.disconnect(); unwatch(); };
   }, [name]);
 
   return <video ref={video} className={className} muted loop playsInline preload="none" aria-hidden />;

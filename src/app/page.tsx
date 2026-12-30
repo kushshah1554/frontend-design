@@ -1,3 +1,4 @@
+import { cacheLife } from "next/cache";
 import SmoothScroll from "@/components/SmoothScroll";
 import Header from "@/fixed/Header";
 import Legs from "@/fixed/Legs";
@@ -13,7 +14,14 @@ import Product from "@/sections/Product";
 import TechStage from "@/sections/TechStage";
 import Testimonials from "@/sections/Testimonials";
 
-export default function Home() {
+async function currentYear() {
+  "use cache";
+  cacheLife("days");
+  return new Date().getFullYear();
+}
+
+export default async function Home() {
+  const year = await currentYear();
   return (
     <SmoothScroll>
       <Intro />
@@ -24,7 +32,7 @@ export default function Home() {
         <TechStage />
         <Testimonials />
         <Product />
-        <Finale />
+        <Finale year={year} />
       </main>
       <Stage3D />
       <Legs />

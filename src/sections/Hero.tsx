@@ -9,6 +9,7 @@ import { backLeg } from "@/fixed/Legs";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { frontLegReady, heroEnter, heroReady } from "@/lib/intro";
 import { box, LEG_FRAMES, map, vh } from "@/lib/scroll-map";
+import { motion } from "@/lib/motion";
 import { world } from "@/lib/world";
 
 const m = map.hero;
@@ -106,13 +107,14 @@ export default function Hero() {
 
     let entered = false, onScreen = true, running = false;
     const wake = () => {
-      const run = onScreen && entered;
+      const run = onScreen && entered && !motion.paused;
       if (run === running) return;
       running = run;
       loops.forEach((l) => l.paused(!run));
       if (run) gsap.ticker.add(drift);
       else gsap.ticker.remove(drift);
     };
+    const unwatch = motion.on(() => { wake(); scanOff(); });
     ScrollTrigger.create({
       trigger: hero, start: "top bottom", end: "bottom top",
       onToggle: (self) => { onScreen = self.isActive; wake(); },
@@ -135,7 +137,7 @@ export default function Hero() {
       const mx = (e.clientX / innerWidth) * 2 - 1, my = (e.clientY / innerHeight) * 2 - 1;
       worldX(mx);
       worldY(my);
-      if (!running) return;
+      if (!onScreen || !entered) return;
       // "cover" cuts this much off the top. The legs may only sink that far, or their cut upper end shows.
       const spare = Math.max(0, ((innerWidth * 9) / 16 - innerHeight) / 2);
       legX(-7 * mx);
@@ -148,7 +150,7 @@ export default function Hero() {
 
     const scan = gsap.fromTo(q(".scan"), { y: -40, opacity: 1 }, { y: 183, duration: 1.7, ease: "none", repeat: -1, paused: true });
     const tracker = document.getElementById("tracker")!;
-    const scanOn = () => scan.restart();
+    const scanOn = () => { if (!motion.paused) scan.restart(); };
     const scanOff = () => scan.pause(0);
     tracker.addEventListener("pointerenter", scanOn);
     tracker.addEventListener("pointerleave", scanOff);
@@ -169,6 +171,7 @@ export default function Hero() {
 
     return () => {
       dead = true;
+      unwatch();
       gsap.ticker.remove(drift);
       ScrollTrigger.removeEventListener("refreshInit", fit);
       removeEventListener("pointermove", onMove);

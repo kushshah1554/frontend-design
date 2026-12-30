@@ -5,6 +5,7 @@ import { makeCards } from "@/fixed/cards";
 import { makeSock } from "@/fixed/sock";
 import { gsap } from "@/lib/gsap";
 import { heroEnter, stageReady } from "@/lib/intro";
+import { motion } from "@/lib/motion";
 import { world } from "@/lib/world";
 
 const FOV = 18, DISTANCE = 20;
@@ -43,11 +44,13 @@ function Scene() {
 
       // GSAP renders the scene, so the 3D picture and the page move in the same frame.
       let running = false;
-      const tick = (t: number) => {
+      let floating = 0; // seconds, stands still while motion is paused
+      const tick = (t: number, delta: number) => {
+        if (!motion.paused) floating += delta / 1000;
         const run = world.cover < 1; // stops when the court is covered
         if (run) {
           const { size, viewport, advance } = get();
-          sock.update(t, H, size.width, size.height, viewport.dpr);
+          sock.update(floating, H, size.width, size.height, viewport.dpr);
           cards.update(H);
           advance(t);
         } else if (running) cards.pause();

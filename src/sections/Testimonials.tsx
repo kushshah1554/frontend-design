@@ -5,6 +5,7 @@ import { lenis } from "@/components/SmoothScroll";
 import Sweep from "@/components/Sweep";
 import { content } from "@/content";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { motion } from "@/lib/motion";
 import { box, map, vh } from "@/lib/scroll-map";
 
 const m = map.testimonials;
@@ -49,6 +50,7 @@ export default function Testimonials() {
 
     const codes = q(".timecode");
     const run = (time: number) => {
+      if (motion.paused) return;
       const s = time + 4;
       const text = `${two((s / 60) % 60)}:${two(s % 60)}:${two((s % 1) * 60)}`;
       codes.forEach((code) => { code.textContent = text; });

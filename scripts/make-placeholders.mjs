@@ -235,7 +235,7 @@ let made = 0;
 async function make([name, , , draw]) {
   const file = join(OUT, name);
   if (existsSync(file)) return;
-  let img = draw();
+  let img = await draw();
   if (name === "arena.webp") img = img.linear(0.6, 0);
   if (name === "arena-lit.webp") img = img.linear([2.1, 1.8, 1.4], [12, 9, 4]);
   // Encode first, then write in one go: a stopped run leaves no half file that would be kept forever.
@@ -246,7 +246,10 @@ async function make([name, , , draw]) {
 }
 const queue = [...images];
 await Promise.all([1, 2, 3, 4].map(async () => { while (queue.length) await make(queue.shift()); }));
+// The paper grain as black with transparency. Laid over a color it looks like "multiply", but costs no blending.
+await make(["paper-grain-alpha.webp", 512, 512, async () => sharp({ create: { width: 512, height: 512, channels: 3, background: "#000" } })
+  .joinChannel(await sharp(join(OUT, "paper-grain.webp")).resize(512, 512).greyscale().negate().extractChannel(0).png().toBuffer())]);
 
-console.log(`${made} images made, ${images.length - made} already there.`);
+console.log(`${made} images made, ${images.length + 1 - made} already there.`);
 const missing = yours.filter((name) => !existsSync(join(OUT, name)));
 if (missing.length) console.log(`Still to come from you: ${missing.join(", ")}`);

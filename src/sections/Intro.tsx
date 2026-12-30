@@ -5,13 +5,14 @@ import { lenis } from "@/components/SmoothScroll";
 import { content } from "@/content";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { heroEnter, heroReady, stageReady } from "@/lib/intro";
+import { motion } from "@/lib/motion";
 import { layer } from "@/lib/scroll-map";
 
 const COUNT = 4.7;
 const HOLD = 0.15;
 const ZOOM = 1;
 const within = (ms: number, gate: Promise<void>) => Promise.race([gate, new Promise((resolve) => setTimeout(resolve, ms))]);
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const calm = () => motion.paused || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Black screen with the number cut out of it. */
 function paint(state: { n: number; zoom: number }, family: string, ctx: CanvasRenderingContext2D, W: number, H: number) {

@@ -163,6 +163,7 @@ body {
 
 /* ---------- Testimonials ---------- */
 .rec-dot { animation: rec 1.2s steps(1) infinite; }
+.motion-off .rec-dot { animation-play-state: paused; }
 @keyframes rec { 50% { opacity: 0; } }
 
 /* ---------- Product: light wash ----------
@@ -182,5 +183,36 @@ body {
     rgb(245 235 205 / 0) 8%, rgb(245 235 205 / .45) 11%, rgb(245 235 205 / .4) 12.5%, rgb(245 235 205 / 0) 16%,
     rgb(245 235 205 / 0) 18%, rgb(245 235 205 / .8) 21%);
 }
+.washed .wash-light { mask: none; }          /* fully up: the mask would only cost time */
 .paper { background: linear-gradient(var(--paper) 60%, var(--paper-floor) 88%, #E1D9C4); }
 .pouch-shadow { background: radial-gradient(closest-side, rgb(60 48 24 / .75), rgb(60 48 24 / .35) 45%, transparent); }
+
+/* ---------- Finale ---------- */
+.horizon {
+  --g: 0;                                              /* 0 = gray and flat, 1 = orange and bent */
+  --m: calc(var(--g) * 100%);
+  --s: calc(4vh + var(--g) * 1vh);                     /* distance between two colors */
+  --r: calc(240vw / max(var(--g), .1));                /* circle radius: large = flat */
+  position: absolute; inset: 0 0 auto; height: 88vh;
+  /* The first layer hides the seam to the product. Without it, the corners differ a little while the band bends. */
+  background: linear-gradient(#E1D9C4, transparent 8vh),
+    radial-gradient(circle at 50% calc(var(--g) * var(--g) * 26vh - var(--r)),
+    #E1D9C4 calc(var(--r) - var(--g) * 14vh),
+    color-mix(in srgb, #E4D0AA var(--m), #E1D9C4) var(--r),
+    color-mix(in srgb, #E1BD93 var(--m), #D6C8B2) calc(var(--r) + var(--s)),
+    color-mix(in srgb, #D79369 var(--m), #C2B19A) calc(var(--r) + 2 * var(--s)),
+    color-mix(in srgb, #D26B41 var(--m), #A6957F) calc(var(--r) + 3 * var(--s)),
+    color-mix(in srgb, #BA4920 var(--m), #837665) calc(var(--r) + 4 * var(--s)),
+    color-mix(in srgb, #8A3A19 var(--m), #5D584E) calc(var(--r) + 5 * var(--s)),
+    color-mix(in srgb, #5B2B14 var(--m), #434039) calc(var(--r) + 6 * var(--s)),
+    color-mix(in srgb, #371D10 var(--m), #2C2A23) calc(var(--r) + 7 * var(--s)),
+    color-mix(in srgb, #180F0A var(--m), #15130F) calc(var(--r) + 8 * var(--s)),
+    #0B0A08 calc(var(--r) + 9 * var(--s)));
+}
+.foot-link { position: relative; cursor: pointer; transition: color .3s; }
+.foot-link::after {
+  content: ""; position: absolute; inset: auto 0 -4px; height: 1px; background: currentColor;
+  transform: scaleX(0); transform-origin: left; transition: transform .3s;
+}
+.foot-link:hover, .foot-link:focus-visible { color: var(--cream); }
+.foot-link:hover::after, .foot-link:focus-visible::after { transform: none; }

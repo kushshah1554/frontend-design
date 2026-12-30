@@ -43,6 +43,6 @@ export const content = {
   },
   product: { eyebrow: "New season", title: ["Game", "time."], cta: "Order the pair" },
   finale: { title: ["Played,", "not posed."] },
-  footer: { links: ["Pause motion", "Privacy", "Terms", "Cookies", "Legal", "Accessibility", "FAQ"], contact: "Get in touch" },
+  footer: { pause: "Pause motion", play: "Play motion", links: ["Privacy", "Terms", "Cookies", "Legal", "Accessibility", "FAQ"], contact: "Get in touch" },
   clock: ["Hero", "On the court", "The tech", "Initials", "Testimonials", "Game time", "Final whistle"],
 } as const;

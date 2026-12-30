@@ -4,6 +4,7 @@ import Button from "@/components/Button";
 import Sweep from "@/components/Sweep";
 import { content } from "@/content";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { motion } from "@/lib/motion";
 import { box, map, vh } from "@/lib/scroll-map";
 import { world } from "@/lib/world";
 
@@ -32,7 +33,7 @@ export default function Product() {
       .fromTo(q(still), { y: () => -vh(from) }, { y: () => -vh(from - way), duration: m.wash }, 0);
     rise(".wash-shafts", ".shafts", 78, 150);
     rise(".wash-light", ".product-stage", 100, 160);
-    tl.fromTo(q(".wash-shafts"), { opacity: 1 }, { opacity: 0, duration: m.wash, ease: "power1.in" }, 0);
+    tl.fromTo(q(".wash-shafts"), { autoAlpha: 1 }, { autoAlpha: 0, duration: m.wash, ease: "power1.in" }, 0);
 
     POUCHES.forEach(({ turn, from, land }, i) => {
       const start = at(land[0]), duration = at(land[1]) - start;
@@ -55,13 +56,20 @@ export default function Product() {
     gsap.set(floats, { transformPerspective: 900 });
     const tilt = () => { turnX(-3 * world.my); turnY(3 * world.mx); };
 
+    let active = false;
+    const float = () => idle.forEach((tween) => tween.paused(!active || motion.paused));
+    const unwatch = motion.on(float);
     const watch = (self: ScrollTrigger) => {
+      active = self.isActive;
       gsap.ticker.remove(tilt);
-      if (self.isActive) gsap.ticker.add(tilt);
-      idle.forEach((float) => float.paused(!self.isActive));
+      if (active) gsap.ticker.add(tilt);
+      float();
     };
     // Below half of the wash, clicks belong to the testimonials under it.
-    const block = () => { section.current!.style.pointerEvents = tl.time() < m.wash / 2 ? "none" : "auto"; };
+    const block = () => {
+      section.current!.style.pointerEvents = tl.time() < m.wash / 2 ? "none" : "auto";
+      section.current!.classList.toggle("washed", tl.time() >= m.wash);
+    };
 
     ScrollTrigger.create({
       animation: tl,
@@ -75,7 +83,7 @@ export default function Product() {
     });
     ScrollTrigger.create({ trigger: section.current, start: "top top", end: "bottom top", onToggle: watch, onRefresh: watch });
 
-    return () => gsap.ticker.remove(tilt);
+    return () => { gsap.ticker.remove(tilt); unwatch(); };
   }, { scope: section });
 
   return (
