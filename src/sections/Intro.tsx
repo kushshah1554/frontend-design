@@ -4,12 +4,13 @@ import Logo from "@/components/Logo";
 import { lenis } from "@/components/SmoothScroll";
 import { content } from "@/content";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
-import { heroEnter, heroReady } from "@/lib/intro";
+import { heroEnter, heroReady, stageReady } from "@/lib/intro";
 import { layer } from "@/lib/scroll-map";
 
 const COUNT = 4.7;
 const HOLD = 0.15;
 const ZOOM = 1;
+const within = (ms: number, gate: Promise<void>) => Promise.race([gate, new Promise((resolve) => setTimeout(resolve, ms))]);
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Black screen with the number cut out of it. */
@@ -120,14 +121,18 @@ export default function Intro() {
     addEventListener("keydown", onKey);
     button.addEventListener("click", onSkip);
 
-    const start = contextSafe!(() => {
+    const start = () => {
       if (dead) return;
-      gsap.ticker.add(tick);
+      gsap.ticker.add(tick); // shows 00
+      // Building the 3D scene costs a few long frames. They pass here, not in the middle of the count.
+      within(1000, stageReady.opened).then(run);
+    };
+    const run = contextSafe!(() => {
+      if (dead) return;
       film.current!.play().catch(() => {}); // no film yet: the hero shows through the digits
       count = gsap.timeline({
         onComplete: () => {
-          const patience = new Promise((resolve) => setTimeout(resolve, 4000));
-          Promise.race([heroReady.opened, patience]).then(() => zoom(HOLD));
+          within(4000, heroReady.opened).then(() => zoom(HOLD));
         },
       })
         .to(state, { n: 100, duration: COUNT, ease: "none" }, 0)

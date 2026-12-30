@@ -136,19 +136,22 @@ export default function Hero() {
     const legY = gsap.quickTo(leg, "y", { duration: 0.8, ease: "power2.out", onUpdate: place });
     const glowX = gsap.quickTo(q(".glow"), "x", { duration: 0.9, ease: "power2.out" });
     const glowY = gsap.quickTo(q(".glow"), "y", { duration: 0.9, ease: "power2.out" });
+    const worldX = gsap.quickTo(world, "mx", { duration: 0.8, ease: "power2.out" });
+    const worldY = gsap.quickTo(world, "my", { duration: 0.8, ease: "power2.out" });
     const coords = q(".coords")[0];
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
-      world.mx = (e.clientX / innerWidth) * 2 - 1;
-      world.my = (e.clientY / innerHeight) * 2 - 1;
+      const mx = (e.clientX / innerWidth) * 2 - 1, my = (e.clientY / innerHeight) * 2 - 1;
+      worldX(mx);
+      worldY(my);
       if (!running) return;
       // "cover" cuts this much off the top. The legs may only sink that far, or their cut upper end shows.
       const spare = Math.max(0, ((innerWidth * 9) / 16 - innerHeight) / 2);
-      legX(-7 * world.mx);
-      legY(Math.min(-5 * world.my, spare));
+      legX(-7 * mx);
+      legY(Math.min(-5 * my, spare));
       glowX(e.clientX);
       glowY(e.clientY + scrollY);
-      coords.textContent = `X ${(66.3 + world.mx * 2).toFixed(1)}  Y ${(39.7 + world.my * 2).toFixed(1)}`;
+      coords.textContent = `X ${(66.3 + mx * 2).toFixed(1)}  Y ${(39.7 + my * 2).toFixed(1)}`;
     };
     addEventListener("pointermove", onMove);
 
