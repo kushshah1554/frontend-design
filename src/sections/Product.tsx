@@ -23,9 +23,10 @@ export default function Product() {
   }, { scope: section });
 
   return (
-    <section ref={section} id="product" className="relative" style={box(map.product)}>
+    <section ref={section} id="product" className="pointer-events-none relative" style={box(map.product)}>
+      {/* The empty stage lies over the pinned testimonials and must let clicks through. */}
       <div className="sticky top-0 h-screen overflow-hidden">
-        <div className="wash placeholder h-full translate-y-full bg-paper text-ink">Product</div>
+        <div className="wash placeholder pointer-events-auto h-full translate-y-full bg-paper text-ink">Product</div>
       </div>
     </section>
   );

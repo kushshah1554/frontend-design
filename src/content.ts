@@ -33,9 +33,13 @@ export const content = {
   testimonials: {
     title: ["Talk", "from the", "bench"],
     items: [
-      { quote: "Put a real customer quote here, two short lines.", name: "Player name", role: "Team · Position" },
+      // *word* turns orange
+      { quote: "Put a *real* customer quote here, two short lines.", name: "Player name", role: "Team · Position" },
       { quote: "Put a second real quote here. Up to three short lines fit well.", name: "Player name", role: "Team · Number" },
     ],
+    camera: { rec: "Rec", cam: "Cam", format: "9:16 · 60fps" },
+    play: "Play the clip of",
+    close: "Close",
   },
   product: { eyebrow: "New season", title: ["Game", "time."], cta: "Order the pair" },
   finale: { title: ["Played,", "not posed."] },

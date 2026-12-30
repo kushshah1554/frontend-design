@@ -160,3 +160,7 @@ body {
 /* ---------- Legs in the tech section: darker than in the hero ---------- */
 .legs-landing .leg-front { filter: brightness(.8); }
 .legs-landing .leg-back { filter: brightness(.25); }
+
+/* ---------- Testimonials ---------- */
+.rec-dot { animation: rec 1.2s steps(1) infinite; }
+@keyframes rec { 50% { opacity: 0; } }
