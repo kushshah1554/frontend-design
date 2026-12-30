@@ -1,6 +1,7 @@
 export const content = {
   brand: "Your Brand",
   cta: "Get a quote",
+  skip: "Skip",
   hero: {
     line: "Fast-break grip socks",
     sub: "Knitted for the final minute",

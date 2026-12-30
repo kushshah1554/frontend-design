@@ -35,6 +35,9 @@
   --font-hand: var(--font-caveat);
 }
 
+/* The intro locks scrolling, which hides the scrollbar. Keep its room, or the hero shifts on unlock. */
+html { scrollbar-gutter: stable; }
+
 body {
   background: var(--night);
   color: var(--cream);
