@@ -1,0 +1,33 @@
+import type { CSSProperties } from "react";
+
+// Every scroll distance and z-index of the page. All numbers are vh unless the name says vw.
+export const STAGE = 100; // height of a sticky stage
+
+export const map = {
+  hero: { height: 100, z: 20 },
+  court: { height: 425, overlap: 100, z: 10, visibleFrom: 100, coverFrom: 225, coverTo: 325 },
+  // The height of tech is travel + 600vh. TechStage sets it from the real track width.
+  tech: {
+    overlap: 100, z: 30, trackVw: 409,
+    curtainClose: 80, curtainHold: 20, curtainOpen: 80,
+    initials: 320, initialsIntoOpen: 44,
+  },
+  testimonials: { height: 175, z: 28, stickyTop: -75 },
+  product: { height: 360, overlap: 100, z: 29, wash: 100, pouches: 160 },
+  finale: { height: 188, z: 30, glow: 88, scene: 100 },
+} as const;
+
+/** Scroll after the track has stopped, while the tech stage is still pinned: 500vh. */
+export const TECH_AFTER =
+  map.tech.curtainClose + map.tech.curtainHold + map.tech.curtainOpen + map.tech.initials;
+
+/** Fixed layers. */
+export const layer = { stage3d: 25, legs: 35, header: 50, scoreboard: 60, intro: 100 } as const;
+
+export const vh = (n: number) => (innerHeight * n) / 100;
+
+export const box = (s: { height?: number; overlap?: number; z: number }): CSSProperties => ({
+  height: s.height && `${s.height}vh`,
+  marginTop: s.overlap && `${-s.overlap}vh`,
+  zIndex: s.z,
+});

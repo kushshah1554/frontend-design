@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+:root {
+  --night: #0B0A08;
+  --tech: #110F0B;
+  --cream: #F5F1E3;
+  --cream-2: #EDE5D0;
+  --orange: #D2683C;
+  --peach: #FDBE7D;
+  --ink: #1E1A10;
+  --ghost: #2A2724;
+  --knit-a: #201A10;
+  --knit-b: #1C150E;
+  --paper: #E6DEC9;
+  --paper-floor: #D5CDB8;
+  --margin: 3.33vw;
+}
+
+@theme inline {
+  --color-night: var(--night);
+  --color-tech: var(--tech);
+  --color-cream: var(--cream);
+  --color-cream-2: var(--cream-2);
+  --color-orange: var(--orange);
+  --color-peach: var(--peach);
+  --color-ink: var(--ink);
+  --color-ghost: var(--ghost);
+  --color-knit-a: var(--knit-a);
+  --color-knit-b: var(--knit-b);
+  --color-paper: var(--paper);
+  --color-paper-floor: var(--paper-floor);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-anton);
+  --font-hand: var(--font-caveat);
+}
+
+body {
+  background: var(--night);
+  color: var(--cream);
+}
+
+@layer components {
+  .headline {
+    font-family: var(--font-anton);
+    text-transform: uppercase;
+    line-height: 1.04;
+    letter-spacing: -0.005em;
+    -webkit-text-stroke: .04em transparent; /* heavier letters, needs a clipped gradient as color */
+  }
+  .label {
+    font: 500 14px var(--font-geist-mono);
+    text-transform: uppercase;
+    letter-spacing: .16em;
+  }
+
+  /* Empty section boxes of prompt 1. Delete when the last section is built. */
+  .placeholder {
+    display: grid;
+    place-items: center;
+    font: 4.06vw/1.04 var(--font-anton);
+    text-transform: uppercase;
+    outline: 1px dashed rgb(210 104 60 / .5);
+    outline-offset: -1px;
+  }
+}

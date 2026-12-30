@@ -1,0 +1,36 @@
+import SmoothScroll from "@/components/SmoothScroll";
+import Header from "@/fixed/Header";
+import Legs from "@/fixed/Legs";
+import PlayPill from "@/fixed/PlayPill";
+import Scoreboard from "@/fixed/Scoreboard";
+import SoundButton from "@/fixed/SoundButton";
+import Stage3D from "@/fixed/Stage3D";
+import Court from "@/sections/Court";
+import Finale from "@/sections/Finale";
+import Hero from "@/sections/Hero";
+import Intro from "@/sections/Intro";
+import Product from "@/sections/Product";
+import TechStage from "@/sections/TechStage";
+import Testimonials from "@/sections/Testimonials";
+
+export default function Home() {
+  return (
+    <SmoothScroll>
+      <Intro />
+      <Header />
+      <main>
+        <Hero />
+        <Court />
+        <TechStage />
+        <Testimonials />
+        <Product />
+        <Finale />
+      </main>
+      <Stage3D />
+      <Legs />
+      <SoundButton />
+      <PlayPill />
+      <Scoreboard />
+    </SmoothScroll>
+  );
+}
