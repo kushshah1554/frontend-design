@@ -1,4 +1,35 @@
-// Built in prompt 3.
-export default function LoopVideo() {
-  return null;
+"use client";
+import { useEffect, useRef } from "react";
+
+type Props = {
+  /** Path in public/media without the ending. "tech/1" plays tech/1.mp4 over the poster tech/1.webp. */
+  name: string;
+  className?: string;
+};
+
+export default function LoopVideo({ name, className }: Props) {
+  const video = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const v = video.current!;
+    // rootMargin does not reach into stages with overflow: hidden. Use one of them only, they add up.
+    const margin = "scrollMargin" in IntersectionObserver.prototype ? "scrollMargin" : "rootMargin";
+    const near = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      near.disconnect();
+      v.poster = `/media/${name}.webp`;
+      v.preload = "auto";
+      v.src = `/media/${name}.mp4`;
+    }, { [margin]: "150%" });
+    const visible = new IntersectionObserver(([e]) => {
+      // play() rejects when the file is missing or the clip leaves again at once. The poster stays.
+      if (e.isIntersecting) v.play().catch(() => {});
+      else v.pause();
+    });
+    near.observe(v);
+    visible.observe(v);
+    return () => { near.disconnect(); visible.disconnect(); };
+  }, [name]);
+
+  return <video ref={video} className={className} muted loop playsInline preload="none" aria-hidden />;
 }
