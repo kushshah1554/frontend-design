@@ -1,6 +1,7 @@
 "use client";
 import { useImperativeHandle, useRef, type Ref } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { isCalm } from "@/lib/mode";
 
 export type ScrambleHandle = { to: (text: string) => void };
 type Props = {
@@ -21,7 +22,7 @@ export default function Scramble({ text, chars, className = "", ref }: Props) {
     to: contextSafe((next: string) => {
       spoken.current!.textContent = next;
       gsap.to(shown.current, {
-        duration: 0.65,
+        duration: isCalm() ? 0 : 0.65,
         ease: "none",
         overwrite: true,
         scrambleText: { text: next, chars: "ABCDEFGHKLMNPRSTUVXYZ0123456789#/[]<>=*-" },

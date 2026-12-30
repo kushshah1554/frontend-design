@@ -2,6 +2,7 @@ export const content = {
   brand: "Your Brand",
   cta: "Get a quote",
   skip: "Skip",
+  toContent: "Skip to content",
   hero: {
     line: "Fast-break grip socks",
     sub: "Knitted for the final minute",
@@ -42,7 +43,7 @@ export const content = {
     pill: "Play",
     close: "Close",
   },
-  product: { eyebrow: "New season", title: ["Game", "time."], cta: "Order the pair" },
+  product: { eyebrow: "New season", title: ["Game", "time."], pouches: ["White socks in a clear pouch", "Black socks in a clear pouch"], cta: "Order the pair" },
   finale: { title: ["Played,", "not posed."] },
   footer: { pause: "Pause motion", play: "Play motion", links: ["Privacy", "Terms", "Cookies", "Legal", "Accessibility", "FAQ"], contact: "Get in touch" },
   clock: ["Hero", "On the court", "The tech", "Initials", "Testimonials", "Game time", "Final whistle"],

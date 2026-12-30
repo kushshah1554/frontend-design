@@ -1,11 +1,14 @@
 @import "tailwindcss";
 
+@custom-variant phone (@media (width < 900px)); /* the same number as in src/lib/mode.ts */
+
 :root {
   --night: #0B0A08;
   --tech: #110F0B;
   --cream: #F5F1E3;
   --cream-2: #EDE5D0;
   --orange: #D2683C;
+  --rust: #863416;                       /* orange for small text on paper */
   --peach: #FDBE7D;
   --ink: #1E1A10;
   --ghost: #2A2724;
@@ -15,6 +18,7 @@
   --paper-floor: #D5CDB8;
   --margin: 3.33vw;
 }
+@media (width < 900px) { :root { --margin: 20px; } }
 
 @theme inline {
   --color-night: var(--night);
@@ -22,6 +26,7 @@
   --color-cream: var(--cream);
   --color-cream-2: var(--cream-2);
   --color-orange: var(--orange);
+  --color-rust: var(--rust);
   --color-peach: var(--peach);
   --color-ink: var(--ink);
   --color-ghost: var(--ghost);
@@ -57,16 +62,6 @@ body {
     font: 500 14px var(--font-geist-mono);
     text-transform: uppercase;
     letter-spacing: .16em;
-  }
-
-  /* Empty section boxes of prompt 1. Delete when the last section is built. */
-  .placeholder {
-    display: grid;
-    place-items: center;
-    font: 4.06vw/1.04 var(--font-anton);
-    text-transform: uppercase;
-    outline: 1px dashed rgb(210 104 60 / .5);
-    outline-offset: -1px;
   }
 }
 
@@ -142,8 +137,23 @@ body {
 .btn-dark, .on-light .btn { background: var(--ink); color: var(--cream); }
 .btn-dark .btn-tile, .on-light .btn-tile { color: var(--orange); }
 .btn-dark .btn-tile::before, .on-light .btn-tile::before { background: var(--cream); }
-.btn-large { height: 65px; font-size: 17px; }
-.btn-large .btn-tile { width: 36px; height: 36px; }
+@media (width >= 900px) {
+  .btn-large { height: 65px; font-size: 17px; }
+  .btn-large .btn-tile { width: 36px; height: 36px; }
+}
+
+/* ---------- Hero picture ---------- */
+.hero-plate { background: url(/media/hero-plate.webp) center / cover; }
+.leg-frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+@media (width < 900px) {                   /* the picture is the upper part, the text stands under it */
+  :root { --scene: max(38svh, min(48svh, 100svh - 345px)); } /* 345px = room for the text */
+  .hero-plate {
+    background: linear-gradient(transparent calc(var(--scene) * .8), var(--night) var(--scene)),
+      url(/media/hero-plate.webp) 40% 0 / max(100vw, 1.93 * var(--scene)) auto no-repeat;
+  }
+  .leg-frame { height: var(--scene); object-fit: contain; object-position: 75% 0; }
+  .hero-line > * { width: 100%; white-space: normal !important; }
+}
 
 /* ---------- Hero headline: three copies on top of each other ---------- */
 .hero-line > * { position: absolute; top: 0; left: 0; white-space: nowrap; }
@@ -171,12 +181,12 @@ body {
    Two sheets with a soft top edge slide up. What is on them slides down by the same distance, so only the edge
    seems to move. No mask or blur has to be drawn again while scrolling. */
 .wash-light {
-  height: 160vh;
-  mask: linear-gradient(transparent, rgb(0 0 0 / .16) 15vh, rgb(0 0 0 / .5) 30vh, rgb(0 0 0 / .84) 45vh, #000 60vh);
+  height: 160svh;
+  mask: linear-gradient(transparent, rgb(0 0 0 / .16) 15svh, rgb(0 0 0 / .5) 30svh, rgb(0 0 0 / .84) 45svh, #000 60svh);
 }
 .wash-shafts {
-  height: 172vh;
-  mask: linear-gradient(transparent, rgb(0 0 0 / .16) 13vh, rgb(0 0 0 / .5) 26vh, rgb(0 0 0 / .84) 39vh, #000 52vh);
+  height: 172svh;
+  mask: linear-gradient(transparent, rgb(0 0 0 / .16) 13svh, rgb(0 0 0 / .5) 26svh, rgb(0 0 0 / .84) 39svh, #000 52svh);
 }
 .shafts {                                  /* soft ramps instead of a blur */
   background: repeating-linear-gradient(68deg,
@@ -192,11 +202,11 @@ body {
 .horizon {
   --g: 0;                                              /* 0 = gray and flat, 1 = orange and bent */
   --m: calc(var(--g) * 100%);
-  --s: calc(4vh + var(--g) * 1vh);                     /* distance between two colors */
+  --s: calc(4svh + var(--g) * 1vh);                     /* distance between two colors */
   --r: calc(240vw / max(var(--g), .1));                /* circle radius: large = flat */
-  position: absolute; inset: 0 0 auto; height: 88vh;
+  position: absolute; inset: 0 0 auto; height: 88svh;
   /* The first layer hides the seam to the product. Without it, the corners differ a little while the band bends. */
-  background: linear-gradient(#E1D9C4, transparent 8vh),
+  background: linear-gradient(#E1D9C4, transparent 8svh),
     radial-gradient(circle at 50% calc(var(--g) * var(--g) * 26vh - var(--r)),
     #E1D9C4 calc(var(--r) - var(--g) * 14vh),
     color-mix(in srgb, #E4D0AA var(--m), #E1D9C4) var(--r),
@@ -227,6 +237,7 @@ body {
 .widget:has(:focus-visible) { opacity: 1 !important; }  /* the scoreboard is hidden over the hero */
 .widget.on-light { background: rgb(245 239 222 / .6); border-color: rgb(30 26 16 / .25); }
 .site-header.on-light, .widget.on-light { color: var(--ink); }
+.moving .moves { will-change: transform; }   /* set by useMode() while the section is on the screen */
 .sound-bar { transform: scaleY(.18); transform-origin: bottom; animation: wave 1.65s ease-in-out infinite; }
 @keyframes wave { 0%, 80%, 100% { transform: scaleY(.18); } 30%, 50% { transform: none; } }
 .tick { opacity: .25; transition: opacity .25s, background-color .3s; }
@@ -238,3 +249,13 @@ body {
 }
 .play-pill::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--orange); }
 @media (hover: hover) and (pointer: fine) { [data-clip] { cursor: none; } }
+
+/* ---------- Reduced motion: what the scripts do not set is already in its last place ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .sweep { --p: 1; }
+  .hero-gold, .light-band, .wash-shafts { display: none; }
+  .rec-dot, .sound-bar { animation: none; }
+  .wash-light { height: 100svh; translate: none; mask: none; }
+  #product { pointer-events: auto; }
+  .horizon { --g: 1; }
+}

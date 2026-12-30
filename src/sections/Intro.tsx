@@ -12,7 +12,7 @@ const COUNT = 4.7;
 const HOLD = 0.15;
 const ZOOM = 1;
 const within = (ms: number, gate: Promise<void>) => Promise.race([gate, new Promise((resolve) => setTimeout(resolve, ms))]);
-const calm = () => motion.paused || matchMedia("(prefers-reduced-motion: reduce)").matches;
+const calm = () => motion.paused; // also true with reduced motion
 
 /** Black screen with the number cut out of it. */
 function paint(state: { n: number; zoom: number }, family: string, ctx: CanvasRenderingContext2D, W: number, H: number) {
@@ -153,23 +153,23 @@ export default function Intro() {
 
   if (done) return null;
   return (
-    <div ref={root} id="intro" className="fixed inset-0" style={{ zIndex: layer.intro }}>
+    <div ref={root} id="intro" className="fixed inset-0 motion-reduce:hidden" style={{ zIndex: layer.intro }}>
       <video ref={film} className="absolute inset-0 size-full object-cover" muted playsInline preload="auto" aria-hidden>
         <source src="/media/intro.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)" />
       </video>
       {/* black until the first paint */}
       <canvas ref={canvas} className="absolute inset-0 size-full bg-black" aria-hidden />
-      <div className="absolute bottom-[60px] left-[64px] flex items-center font-mono text-[16px] uppercase tracking-[.16em]">
+      <div className="absolute bottom-[60px] left-[64px] flex items-center font-mono text-[16px] phone:bottom-10 phone:left-(--margin) phone:text-[12px] uppercase tracking-[.16em]">
         <Logo className="mr-3 w-[43px]" />
         {content.brand}
-        <span className="ml-6 h-px w-[240px] bg-cream/15">
+        <span className="ml-6 h-px w-[240px] phone:ml-4 phone:w-[28vw] bg-cream/15">
           <span ref={bar} className="block h-full origin-left scale-x-0 bg-orange" />
         </span>
       </div>
       <button
         ref={skip}
         type="button"
-        className="label invisible absolute right-[64px] top-[48px] h-[52px] w-[150px] cursor-pointer rounded-full border border-cream/20 text-cream/60 opacity-0"
+        className="label invisible absolute right-[64px] top-[48px] h-[52px] w-[150px] phone:top-5 phone:right-(--margin) phone:h-11 phone:w-28 cursor-pointer rounded-full border border-cream/20 text-cream/60 opacity-0"
       >
         [ {content.skip} ]
       </button>

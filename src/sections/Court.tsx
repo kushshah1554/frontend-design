@@ -2,18 +2,40 @@
 import { useRef } from "react";
 import Sweep from "@/components/Sweep";
 import { content } from "@/content";
-import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
-import { box, map, vh } from "@/lib/scroll-map";
-import { world } from "@/lib/world";
+import { gsap, ScrollTrigger, useMode } from "@/lib/gsap";
+import { box, FAR, map, vh } from "@/lib/scroll-map";
+import { START, world } from "@/lib/world";
 
 const m = map.court;
 
 export default function Court() {
   const root = useRef<HTMLElement>(null);
 
-  useGSAP(() => {
+  useMode(({ phone, calm }) => {
     const stage3d = document.getElementById("stage3d")!; // fixed layers: canvas and the front copy of the rays
     const raysFront = stage3d.querySelector(".rays-front");
+
+    ScrollTrigger.create({
+      start: () => vh((calm ? m.calm.coverTo : m.coverTo) + FAR), end: "max",
+      onToggle: (self) => { world.far = self.isActive; },
+    });
+
+    if (calm) {
+      // The sock and three cards hold still. They fade in when the hero is gone.
+      Object.assign(world, { hero: 1, court: 0.5, cover: 1, burst: 0, travel: 1, light: 1, grow: 1 });
+      gsap.set(".rays", { x: innerWidth * 0.7 });
+      gsap.set(".court-title", { y: vh(11) });
+      gsap.set(stage3d, { opacity: 0 });
+      ScrollTrigger.create({
+        start: () => vh(m.calm.showFrom), end: () => vh(m.calm.coverTo),
+        onToggle: (self) => {
+          world.cover = self.isActive ? 0 : 1; // 1 = the scene is not drawn
+          gsap.to(stage3d, { opacity: self.isActive ? 1 : 0, duration: 0.3 });
+        },
+      });
+      return;
+    }
+    Object.assign(world, START);
 
     // One timeline for the whole stage. Timeline time = vh of scroll.
     const tl = gsap.timeline({
@@ -41,8 +63,8 @@ export default function Court() {
     over(raysFront, [85, m.rays[1]], { opacity: 0 }, { opacity: 0.35, immediateRender: true });
 
     over(".court-title", m.title,
-      { rotateY: -26, rotateZ: -5, x: () => innerWidth * 0.17 },
-      { rotateY: 0, rotateZ: 0, x: () => innerWidth * -0.03, immediateRender: true });
+      { rotateY: -26, rotateZ: -5, x: () => innerWidth * (phone ? 0.08 : 0.17) },
+      { rotateY: 0, rotateZ: 0, x: () => innerWidth * (phone ? 0 : -0.03), immediateRender: true });
     over(".court-title", [m.title[0], m.coverTo], { y: () => vh(27) }, { y: () => vh(11), immediateRender: true });
 
     gsap.fromTo(".court-title .sweep", { "--p": 0 }, {
@@ -55,19 +77,19 @@ export default function Court() {
       start: -1, end: () => vh(m.coverTo),
       onToggle: (self) => { stage3d.style.visibility = self.isActive ? "" : "hidden"; },
     });
-  }, { scope: root });
+  }, root);
 
   return (
-    <section ref={root} id="court" className="relative bg-night" style={box(m)}>
-      <div className="sticky top-0 h-screen overflow-hidden perspective-[1200px]">
+    <section ref={root} id="court" className="relative bg-night motion-reduce:h-(--calm)!" style={box(m)}>
+      <div className="sticky top-0 h-svh overflow-hidden perspective-[1200px]">
         <div
-          className="floor absolute bottom-[-8vh] left-[-15vw] h-[26vh] w-[130vw]"
+          className="floor absolute bottom-[-8svh] left-[-15vw] h-[26svh] w-[130vw]"
           style={{ background: "radial-gradient(closest-side, #9A8C5C, transparent)" }}
           aria-hidden
         />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/media/rays.webp" alt="" className="rays absolute top-0 left-[-25vw] h-screen w-[50vw] max-w-none" />
-        <h2 className="court-title headline cap absolute inset-x-0 top-0 text-center text-[5.95vw] opacity-45">
+        <img src="/media/rays.webp" alt="" className="rays absolute top-0 left-[-25vw] h-svh w-[50vw] max-w-none" />
+        <h2 className="court-title headline cap absolute inset-x-0 top-0 text-center text-[5.95vw] opacity-45 phone:text-[min(11vw,12svh)]">
           <Sweep to="cream">{content.court[0]}</Sweep>
           <br />
           <Sweep to="cream">{content.court[1]}</Sweep>

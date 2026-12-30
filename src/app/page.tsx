@@ -1,5 +1,6 @@
 import { cacheLife } from "next/cache";
 import SmoothScroll from "@/components/SmoothScroll";
+import { content } from "@/content";
 import Header from "@/fixed/Header";
 import Legs from "@/fixed/Legs";
 import PlayPill from "@/fixed/PlayPill";
@@ -24,10 +25,11 @@ export default async function Home() {
   const year = await currentYear();
   return (
     <SmoothScroll>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-90 focus:bg-cream focus:px-5 focus:py-3 focus:text-ink">{content.toContent}</a>
       <Intro />
       <Header />
       <SoundButton />
-      <main>
+      <main id="main" tabIndex={-1} className="outline-none">
         <Hero />
         <Court />
         <Scoreboard /> {/* fixed, but here in the Tab order: this is where it is visible */}

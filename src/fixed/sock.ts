@@ -1,10 +1,11 @@
 import * as THREE from "three";
 import { MeshSurfaceSampler } from "three/examples/jsm/math/MeshSurfaceSampler.js";
 import { gsap } from "@/lib/gsap";
+import { quality } from "@/lib/quality";
 import { world } from "@/lib/world";
 
 const { lerp, smoothstep } = THREE.MathUtils;
-const POINTS = 1600;
+const POINTS = 1600, POINTS_PHONE = 700, POINTS_LOW = 800;
 
 // Stand-in shape until sock.glb exists: an ellipse swept along a curve.
 const PATH = [[0, 1.75], [0, 1.1], [-0.03, 0.45], [0.02, -0.15], [0.35, -0.72], [0.82, -1.15], [1.22, -1.48]];
@@ -86,8 +87,8 @@ function knit() {
   return t;
 }
 
-/** 1,600 points on the surface, each with a push direction and two random numbers. */
-function cloud(shape: THREE.BufferGeometry) {
+/** Points on the surface, each with a push direction and two random numbers. */
+function cloud(shape: THREE.BufferGeometry, POINTS: number) {
   const sampler = new MeshSurfaceSampler(new THREE.Mesh(shape)).build();
   const home = new Float32Array(POINTS * 3), dir = new Float32Array(POINTS * 3), rnd = new Float32Array(POINTS * 2);
   const v = new THREE.Vector3();
@@ -105,7 +106,8 @@ function cloud(shape: THREE.BufferGeometry) {
   return g;
 }
 
-export function makeSock() {
+export function makeSock(phone: boolean) {
+  const count = phone ? POINTS_PHONE : POINTS;
   const uBurst = { value: 0 }, uTime = { value: 0 }, uPx = { value: 1 };
   const shape = sweep(120, 56);
   const HEIGHT = heightOf(shape.geometry);
@@ -136,7 +138,7 @@ export function makeSock() {
   const grid = new THREE.LineSegments(coarse.geometry, gridMaterial);
 
   // 3. Square points. The squares are part of the look.
-  const points = new THREE.Points(cloud(shape.geometry), new THREE.ShaderMaterial({
+  const points = new THREE.Points(cloud(shape.geometry, count), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
     uniforms: { uT: uBurst, uTime, uPx },
     vertexShader: `
@@ -177,7 +179,7 @@ export function makeSock() {
     object,
     /** Called when the intro has gone. Also swaps in the real model, if there is one. */
     async show() {
-      gsap.to(shown, { v: 1, duration: 0.5, ease: "power2.out" });
+      gsap.to(shown, { v: 1, duration: 0.5, ease: "power2.out", onUpdate: () => { world.changed++; } });
       const res = await fetch("/media/sock.glb");
       if (res.status !== 200) return; // 204: not delivered yet
       const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
@@ -189,12 +191,13 @@ export function makeSock() {
       const g = real.geometry.applyMatrix4(real.matrixWorld).center();
       const k = HEIGHT / heightOf(g);
       solid.geometry = g.scale(k, k, k);
-      points.geometry = cloud(g);
+      points.geometry = cloud(g, count);
       material.bumpMap = null;
       material.map = real.material.map;
       material.normalMap = real.material.normalMap;
       material.color.copy(real.material.color);
       material.needsUpdate = true;
+      world.changed++;
     },
     update(time: number, H: number, width: number, height: number, dpr: number) {
       const { burst, travel, light, court, cover, grow, mx, my } = world;
@@ -204,8 +207,8 @@ export function makeSock() {
 
       const small = 0.13, big = 0.48; // share of the screen height
       const unit = H / height; // world units per pixel at z 0
-      // Middle of the tracker box: 127px from the right, 128px from the bottom.
-      const x0 = (width / 2 - 127) * unit, y0 = (128 - height / 2) * unit;
+      // Middle of the tracker box: 127px from the right, 128px from the bottom. Phones have no box: it comes from below the screen.
+      const x0 = phone ? 0 : (width / 2 - 127) * unit, y0 = phone ? -0.65 * H : (128 - height / 2) * unit;
       const x1 = -0.01 * width * unit, y1 = (0.5 - 0.31 - big / 2) * H; // cuff at 31vh
       const still = travel * (1 - burst);
       body.position.set(
@@ -222,6 +225,7 @@ export function makeSock() {
 
       solid.visible = shown.v > 0 && burst < 0.46;
       points.visible = burst > 0;
+      if (quality.low) points.geometry.setDrawRange(0, POINTS_LOW); // they are in random order
       grid.visible = burst > 0;
       gridMaterial.opacity = 0.5 * smoothstep(burst, 0.05, 0.4) * (1 - grow * 0.4);
       for (const [l, full] of lights) l.intensity = full * light;

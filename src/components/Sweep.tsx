@@ -1,6 +1,6 @@
 "use client";
 import { useRef, type ReactNode } from "react";
-import { gsap, useGSAP } from "@/lib/gsap";
+import { gsap, useMode } from "@/lib/gsap";
 
 type Props = {
   to: "cream" | "orange" | "ink" | "peach";
@@ -15,15 +15,15 @@ type Props = {
 export default function Sweep({ to, ghost, auto, className = "", children }: Props) {
   const el = useRef<HTMLSpanElement>(null);
 
-  useGSAP(() => {
-    if (!auto) return;
+  useMode(({ calm }) => {
+    if (!auto || calm) return; // reduced motion: always lit, see globals.css
     gsap.fromTo(el.current, { "--p": 0 }, {
       "--p": 1,
       duration: 0.9,
       ease: "power1.inOut",
       scrollTrigger: { trigger: el.current, start: "top 85%", toggleActions: "play none none reverse" },
     });
-  }, [auto]);
+  });
 
   return (
     <span ref={el} className={`sweep sweep-${to} ${ghost ? "sweep-ghost" : ""} ${className}`}>

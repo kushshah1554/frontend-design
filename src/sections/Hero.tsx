@@ -5,17 +5,16 @@ import FrameSequence from "@/components/FrameSequence";
 import Scramble, { type ScrambleHandle } from "@/components/Scramble";
 import Sweep from "@/components/Sweep";
 import { content } from "@/content";
-import { backLeg } from "@/fixed/Legs";
-import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { backLeg, useLegFrames } from "@/fixed/Legs";
+import { gsap, ScrollTrigger, useMode } from "@/lib/gsap";
 import { frontLegReady, heroEnter, heroReady } from "@/lib/intro";
-import { box, LEG_FRAMES, map, vh } from "@/lib/scroll-map";
+import { box, map, vh } from "@/lib/scroll-map";
 import { motion } from "@/lib/motion";
 import { world } from "@/lib/world";
 
 const m = map.hero;
 const t = content.hero;
-const PLATE = "/media/hero-plate.webp";
-const backUrl = (i: number) => `/media/legs-back/${String(i).padStart(3, "0")}.webp`;
+const PLATE = "/media/hero-plate.webp"; // the background itself is in globals.css
 const PLACES = [[42.1, 64.9], [38.8, 50.8], [33.3, 70], [38, 58.5]]; // vw, vh of the dot
 const TURN = 3; // seconds per rotating line
 
@@ -49,7 +48,7 @@ export default function Hero() {
   const lines = useRef<(ScrambleHandle | null)[]>([]);
   const backReady = useRef(() => {});
 
-  useGSAP((_, contextSafe) => {
+  useMode(({ phone, calm }, contextSafe) => {
     const hero = root.current!;
     const q = gsap.utils.selector(hero);
     const legs = document.getElementById("legs")!;
@@ -61,15 +60,26 @@ export default function Hero() {
     const back = new Promise<void>((resolve) => { backReady.current = resolve; });
     Promise.allSettled([plate.decode(), back, frontLegReady.opened]).then(heroReady.open);
 
-    // ---------- headline from margin to margin ----------
+    // ---------- headline from margin to margin. Two lines of a fixed size on phones ----------
+    const group = q(".hero-line")[0] as HTMLElement;
     const fit = () => {
-      const group = q(".hero-line")[0] as HTMLElement;
+      if (phone) return;
       const width = q(".hero-burn .sweep")[0].getBoundingClientRect().width;
       const room = hero.clientWidth - 2 * group.offsetLeft;
       group.style.fontSize = `${(parseFloat(getComputedStyle(group).fontSize) * room) / width}px`;
     };
     fit();
     ScrollTrigger.addEventListener("refreshInit", fit); // also runs once the fonts are there
+    const unfit = () => {
+      ScrollTrigger.removeEventListener("refreshInit", fit);
+      group.style.fontSize = "";
+    };
+
+    if (calm) {
+      gsap.set(q(".late, .hero-body, .hero-buttons > *"), { autoAlpha: 1 });
+      gsap.set(q(".turn")[0], { opacity: 1 });
+      return unfit;
+    }
 
     // ---------- scrolling away ----------
     const scrubbed = (end: () => number, start: () => number = () => 0) =>
@@ -102,7 +112,8 @@ export default function Hero() {
       .set({}, {}, 1.45);
 
     const blink = gsap.fromTo(q(".trk-dot"), { opacity: 1 }, { opacity: 0.15, duration: 0.6, ease: "steps(1)", repeat: -1, yoyo: true });
-    const loops = [light, rotating, ball, blink].map((l) => l.pause());
+    const loops = [light, ball, blink, ...(phone ? [] : [rotating])].map((l) => l.pause());
+    if (phone) rotating.kill();
     const drift = dust(q("canvas.dust")[0] as HTMLCanvasElement);
 
     let entered = false, onScreen = true, running = false;
@@ -133,7 +144,7 @@ export default function Hero() {
     const worldY = gsap.quickTo(world, "my", { duration: 0.8, ease: "power2.out" });
     const coords = q(".coords")[0];
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
+      if (phone || e.pointerType !== "mouse") return;
       const mx = (e.clientX / innerWidth) * 2 - 1, my = (e.clientY / innerHeight) * 2 - 1;
       worldX(mx);
       worldY(my);
@@ -156,7 +167,7 @@ export default function Hero() {
     tracker.addEventListener("pointerleave", scanOff);
 
     // ---------- entrance ----------
-    const enter = contextSafe!(() => {
+    const enter = contextSafe(() => {
       if (dead) return;
       const rise = [{ autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: "power2.out" }] as const;
       gsap.timeline()
@@ -173,61 +184,64 @@ export default function Hero() {
       dead = true;
       unwatch();
       gsap.ticker.remove(drift);
-      ScrollTrigger.removeEventListener("refreshInit", fit);
+      unfit();
       removeEventListener("pointermove", onMove);
       tracker.removeEventListener("pointerenter", scanOn);
       tracker.removeEventListener("pointerleave", scanOff);
     };
-  }, { scope: root });
+  }, root);
 
   return (
     <section
       ref={root}
       id="hero"
-      className="relative isolate overflow-clip bg-night bg-cover bg-center"
-      style={{ ...box(m), backgroundImage: `url(${PLATE})` }}
+      className="hero-plate relative isolate overflow-clip bg-night"
+      style={box(m)}
     >
-      <FrameSequence ref={backLeg} count={LEG_FRAMES} url={backUrl} onReady={() => backReady.current()} className="leg absolute inset-0 size-full object-cover" />
+      <FrameSequence ref={backLeg} {...useLegFrames("legs-back")} onReady={() => backReady.current()} className="leg leg-frame" />
 
-      <div className="hero-line headline absolute top-[19.2vh] left-[3.33vw] text-[9.25vw]">
+      <div className="hero-line headline absolute top-[19.2svh] left-(--margin) text-[9.25vw] phone:top-[max(14svh,84px)] phone:right-(--margin) phone:text-[min(19vw,13svh)]">
         <h1 className="hero-burn cap"><Sweep to="cream">{t.line}</Sweep></h1>
         <div className="hero-solid cap" aria-hidden><Sweep to="cream">{t.line}</Sweep></div>
         <div className="hero-gold cap" aria-hidden>{t.line}</div>
       </div>
 
-      <canvas className="dust late invisible pointer-events-none absolute inset-0 size-full" aria-hidden />
+      <canvas className="dust late invisible motion-reduce:hidden pointer-events-none absolute inset-0 size-full" aria-hidden />
       <div
-        className="glow pointer-events-none absolute top-[-22.5vw] left-[-22.5vw] size-[45vw] opacity-[.16] mix-blend-screen"
+        className="glow phone:hidden motion-reduce:hidden pointer-events-none absolute top-[-22.5vw] left-[-22.5vw] size-[45vw] opacity-[.16] mix-blend-screen"
         style={{ background: "radial-gradient(closest-side, #FFC46B, transparent)" }}
         aria-hidden
       />
       <div
         className="edge pointer-events-none absolute inset-x-0 bottom-0"
-        style={{ height: `${m.edge}vh`, background: "url(/media/hero-edge.webp) 0 0 / 100% 100%" }}
+        style={{ height: `${m.edge}svh`, background: "url(/media/hero-edge.webp) 0 0 / 100% 100%" }}
         aria-hidden
       />
 
-      <p className="hero-sub headline cap absolute top-[39.4vh] left-[3.33vw] text-[3.33vw] whitespace-nowrap">
-        <Sweep to="peach">{t.sub}</Sweep>
-      </p>
-      <p className="hero-body invisible absolute top-[calc(51vh-17px)] left-[3.33vw] w-[410px] text-[20px]/[1.7] text-white/75">
-        <strong className="font-semibold text-white">{content.brand}</strong> — {t.body}
-      </p>
-      <div className="hero-buttons absolute top-[68.2vh] left-[3.33vw] flex gap-5 *:invisible">
-        <Button href="#finale">{content.cta}</Button>
-        <Button href="#tech" variant="ghost">{t.secondCta}</Button>
+      {/* One block at the bottom on phones, single places on larger screens */}
+      <div className="phone:absolute phone:inset-x-(--margin) phone:bottom-[88px]">
+        <p className="hero-sub headline cap absolute top-[39.4svh] left-(--margin) text-[3.33vw] whitespace-nowrap phone:static phone:text-[min(7.4vw,5svh)]">
+          <Sweep to="peach">{t.sub}</Sweep>
+        </p>
+        <p className="hero-body invisible absolute top-[calc(51svh-17px)] left-(--margin) w-[410px] text-[20px]/[1.7] text-white/75 phone:static phone:mt-2 phone:w-auto phone:max-w-[34em] phone:text-[15px]/[1.55]">
+          <strong className="font-semibold text-white">{content.brand}</strong> — {t.body}
+        </p>
+        <div className="hero-buttons absolute top-[68.2svh] left-(--margin) flex gap-5 *:invisible phone:static phone:mt-5 phone:flex-wrap phone:gap-3">
+          <Button href="#finale">{content.cta}</Button>
+          <Button href="#tech" variant="ghost">{t.secondCta}</Button>
+        </div>
       </div>
 
-      <div className="late invisible">
+      <div className="late invisible phone:hidden">
         {t.rotating.map((text, i) => (
-          <p key={text} className="turn absolute flex items-center gap-3 opacity-0" style={{ left: `${PLACES[i][0]}vw`, top: `${PLACES[i][1]}vh`, translate: "0 -50%" }}>
+          <p key={text} className="turn absolute flex items-center gap-3 opacity-0" style={{ left: `${PLACES[i][0]}vw`, top: `${PLACES[i][1]}svh`, translate: "0 -50%" }}>
             <span className="size-[7px] rounded-full bg-orange" />
             <Scramble ref={(h) => { lines.current[i] = h; }} text={text} chars={text.length} className="text-cream/80" />
           </p>
         ))}
       </div>
 
-      <div className="late invisible absolute bottom-[53px] left-[137px]">
+      <div className="late invisible absolute bottom-[53px] left-[137px] phone:bottom-8 phone:left-[88px]">
         <div className="hint label flex items-center text-[13px]">
           <span className="mr-4 h-6 w-px bg-cream/30" />
           {t.scroll}
@@ -242,7 +256,7 @@ export default function Hero() {
 
       <div
         id="tracker"
-        className="late invisible absolute right-[46px] bottom-[37px] h-[183px] w-[162px] overflow-hidden font-mono text-[11px] tracking-[.12em] transition-[background-color] duration-300 hover:bg-white/10"
+        className="late invisible phone:hidden motion-reduce:hidden absolute right-[46px] bottom-[37px] h-[183px] w-[162px] overflow-hidden font-mono text-[11px] tracking-[.12em] transition-[background-color] duration-300 hover:bg-white/10"
         aria-hidden
       >
         <div className="scan absolute inset-x-0 top-0 h-10 border-b border-orange bg-linear-to-b from-transparent to-orange/30 opacity-0" />

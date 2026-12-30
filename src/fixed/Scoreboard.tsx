@@ -5,6 +5,7 @@ import { lenis } from "@/components/SmoothScroll";
 import { content } from "@/content";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { lightWhile } from "@/lib/light";
+import { isCalm } from "@/lib/mode";
 import { motion } from "@/lib/motion";
 import { layer, map, STAGE, TECH_AFTER, vh } from "@/lib/scroll-map";
 
@@ -85,10 +86,12 @@ export default function Scoreboard() {
     const measure = () => {
       const m = map.tech;
       const techEnd = tech.offsetTop + tech.offsetHeight;
+      const calm = isCalm(); // then the initials are a normal section at the end of the list
       const stop = techEnd - vh(TECH_AFTER + STAGE); // the track has stopped
-      starts = [0, vh(100), vh(m.landFrom), stop + vh(m.curtainClose + m.curtainHold), techEnd - vh(50), product.offsetTop, finale.offsetTop - vh(20)];
-      goals = [0, vh(map.court.titleLight), tech.offsetTop, stop + vh(m.curtainClose + m.curtainHold + m.curtainOpen),
-        techEnd, product.offsetTop + vh(map.product.fall[1]), ScrollTrigger.maxScroll(window)];
+      const sewn = calm ? techEnd - vh(STAGE) : stop + vh(m.curtainClose + m.curtainHold);
+      starts = [0, vh(100), tech.offsetTop - vh(45), sewn - (calm ? vh(50) : 0), techEnd - vh(50), product.offsetTop, finale.offsetTop - vh(20)];
+      goals = [0, vh(calm ? 100 : map.court.titleLight), tech.offsetTop, sewn + (calm ? 0 : vh(m.curtainOpen)),
+        techEnd, product.offsetTop + (calm ? 0 : vh(map.product.fall[1])), ScrollTrigger.maxScroll(window)];
     };
 
     // 0.0: four blinks in one second, then it leaves, because the footer needs the space.
@@ -139,29 +142,30 @@ export default function Scoreboard() {
     next.current = () => {
       const at = starts.findLastIndex((start) => scrollY >= start); // 0 = hero, reached with the keyboard
       const goal = goals[Math.min(at + 1, NAMES.length - 1)];
-      const screens = Math.abs(goal - scrollY) / innerHeight;
-      lenis?.scrollTo(goal, { duration: gsap.utils.clamp(1.2, 4, screens / 1.5), easing: gsap.parseEase("power2.inOut") });
+      const screens = Math.abs(goal - scrollY) / vh(100);
+      if (!lenis) scrollTo(0, goal); // reduced motion
+      else lenis.scrollTo(goal, { duration: gsap.utils.clamp(1.2, 4, screens / 1.5), easing: gsap.parseEase("power2.inOut") });
     };
   }, { scope: root });
 
   return (
-    <div ref={root} className="widget pointer-events-none fixed right-[64px] bottom-[27px] h-[82px] w-[288px] opacity-0" style={{ zIndex: layer.scoreboard }}>
+    <div ref={root} className="widget pointer-events-none fixed right-[64px] bottom-[27px] h-[82px] w-[288px] opacity-0 phone:right-(--margin) phone:bottom-5 phone:h-14 phone:w-[200px]" style={{ zIndex: layer.scoreboard }}>
       <i className="flash absolute -inset-px border border-orange opacity-0" />
       <i className="absolute -top-[3px] -left-[3px] size-[5px] bg-current" />
       <i className="absolute -right-[3px] -bottom-[3px] size-[5px] bg-current" />
-      <canvas className="absolute" style={{ left: 15 - PAD, top: 13 - PAD, width: WIDTH, height: HEIGHT }} aria-hidden />
-      <div className="absolute top-[12px] left-[95px]">
-        <Scramble ref={name} text={NAMES[1]} chars={LONGEST} className="block! text-[13px]/[1.4]" />
-        <p className="number label mt-[3px] text-[13px]/[1.4] opacity-50">02 / {two(NAMES.length)}</p>
+      <canvas className="absolute top-[7px] left-[9px] phone:top-[3px] phone:left-1" style={{ width: WIDTH, height: HEIGHT }} aria-hidden />
+      <div className="absolute top-[12px] left-[95px] phone:top-5 phone:left-[84px]">
+        <Scramble ref={name} text={NAMES[1]} chars={LONGEST} className="block! text-[13px]/[1.4] phone:text-[10px]/[1.6]" />
+        <p className="number label mt-[3px] text-[13px]/[1.4] opacity-70 phone:hidden">02 / {two(NAMES.length)}</p>
       </div>
       <button
-        className="absolute top-[11px] right-0 grid h-[39px] w-[48px] cursor-pointer place-items-center border-l border-current/25 focus-visible:outline-2 focus-visible:outline-orange"
+        className="absolute top-[11px] right-0 grid h-[39px] w-[48px] phone:hidden cursor-pointer place-items-center border-l border-current/25 focus-visible:outline-2 focus-visible:outline-orange"
         onClick={() => next.current()}
         aria-label={content.next}
       >
         <svg width="9" height="12" viewBox="0 0 9 12" fill="var(--orange)" aria-hidden><path d="M0 0 9 6 0 12Z" /></svg>
       </button>
-      <div className="absolute inset-x-[16px] bottom-[11px] flex justify-between" aria-hidden>
+      <div className="absolute inset-x-[16px] bottom-[11px] flex justify-between phone:hidden" aria-hidden>
         {Array.from({ length: SECONDS }, (_, i) => <i key={i} className="tick h-[8px] w-px bg-current" />)}
       </div>
     </div>

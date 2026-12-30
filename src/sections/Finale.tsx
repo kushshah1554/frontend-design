@@ -2,7 +2,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import Sweep from "@/components/Sweep";
 import { content } from "@/content";
-import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { gsap, ScrollTrigger, useMode } from "@/lib/gsap";
 import { motion } from "@/lib/motion";
 import { box, map } from "@/lib/scroll-map";
 import { world } from "@/lib/world";
@@ -13,6 +13,7 @@ const t = content.finale;
 // In % of the width: lamp = where the beam hangs, from / to = where it points on the floor
 const BEAMS = [{ lamp: 30, from: 10, to: 44 }, { lamp: 74, from: 92, to: 60 }];
 const SPOT = { w: 0.34, h: 0.84, y: 0.64 }; // window onto the bright picture, parts of the canvas, y = its center
+const PHONE_LEFT = 0.62; // object-position of the arena on phones, so that the leg is in the picture
 const LAMP_Y = -0.15, FLOOR_Y = 0.7;
 
 function layer(width: number, height: number) {
@@ -20,16 +21,16 @@ function layer(width: number, height: number) {
   return [canvas, canvas.getContext("2d")!] as const;
 }
 
-/** Draws a picture like object-fit: cover. */
-function cover(ctx: CanvasRenderingContext2D, img: HTMLImageElement) {
+/** Draws a picture like object-fit: cover. left = object-position, 0..1 */
+function cover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, left: number) {
   const { width: W, height: H } = ctx.canvas;
   const k = Math.max(W / img.naturalWidth, H / img.naturalHeight);
   const w = img.naturalWidth * k, h = img.naturalHeight * k;
-  ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+  ctx.drawImage(img, (W - w) * left, (H - h) / 2, w, h);
 }
 
 /** The two beams and what they light up. One small canvas, because moving masks in CSS dropped frames. */
-function spotlights(canvas: HTMLCanvasElement, lit: HTMLImageElement) {
+function spotlights(canvas: HTMLCanvasElement, lit: HTMLImageElement, left: number) {
   const ctx = canvas.getContext("2d")!;
   let W = 0, H = 0, picture: HTMLCanvasElement, window: HTMLCanvasElement, cone: HTMLCanvasElement;
 
@@ -39,7 +40,7 @@ function spotlights(canvas: HTMLCanvasElement, lit: HTMLImageElement) {
     H = canvas.height = Math.round(canvas.offsetHeight * small);
 
     const [p, pc] = layer(W, H);
-    cover(pc, lit);
+    cover(pc, lit, left);
     picture = p;
 
     const [w, wc] = layer(256, 256);
@@ -94,7 +95,7 @@ function PauseButton() {
   const paused = useSyncExternalStore(motion.on, () => motion.paused, () => false);
   useEffect(() => { document.documentElement.classList.toggle("motion-off", paused); }, [paused]); // for CSS animations
   return (
-    <button className="foot-link uppercase" onClick={() => motion.set(!paused)}>
+    <button className="foot-link uppercase motion-reduce:hidden" onClick={() => motion.set(!paused)}>
       {paused ? content.footer.play : content.footer.pause}
     </button>
   );
@@ -103,12 +104,12 @@ function PauseButton() {
 export default function Finale({ year }: { year: number }) {
   const root = useRef<HTMLElement>(null);
 
-  useGSAP(() => {
+  useMode(({ phone, calm }) => {
     const q = gsap.utils.selector(root);
     const scene = q(".arena")[0] as HTMLElement;
 
     // The only scrub with a number: the glow trails a little behind the scroll.
-    gsap.fromTo(q(".horizon"), { "--g": 0 }, {
+    if (!calm) gsap.fromTo(q(".horizon"), { "--g": 0 }, {
       "--g": 1, ease: "none",
       scrollTrigger: { trigger: root.current, start: "top 70%", end: "top 20%", scrub: 0.4 },
     });
@@ -119,10 +120,17 @@ export default function Finale({ year }: { year: number }) {
       x: to, duration: 2.5, ease: "sine.inOut", yoyo: true, repeat: -1, repeatDelay: 0.35, paused: true,
     }).time(i * 1.4));
     const lit = new Image();
+    lit.fetchPriority = "low";
     lit.src = "/media/arena-lit.webp";
-    const lights = spotlights(q(".lights")[0] as HTMLCanvasElement, lit);
-    const draw = () => lights.draw(aim.map(({ x }) => x));
-    const fit = () => { if (lit.naturalWidth) { lights.fit(); draw(); } };
+    const lights = spotlights(q(".lights")[0] as HTMLCanvasElement, lit, phone ? PHONE_LEFT : 0.5);
+    let drawn = "";
+    const draw = () => {
+      const at = aim.map(({ x }) => x);
+      if (at.join() === drawn) return; // resting at both ends
+      drawn = at.join();
+      lights.draw(at);
+    };
+    const fit = () => { if (lit.naturalWidth) { lights.fit(); drawn = ""; draw(); } };
     lit.decode().then(fit, () => {}); // without the picture, the scene just stays dark
 
     // The sock at half brightness, drawn once. A CSS filter would be computed in every frame.
@@ -139,6 +147,7 @@ export default function Finale({ year }: { year: number }) {
 
     const leg = q(".arena-leg")[0];
     const legX = gsap.quickSetter(leg, "x", "px"), legY = gsap.quickSetter(leg, "y", "px");
+    if (calm) gsap.set(q(".leg-lit"), { autoAlpha: 0 }); // the light is already on the crowd
     const follow = () => { legX(-10 * world.mx); legY(-6 * world.my); };
 
     let active = false;
@@ -152,7 +161,7 @@ export default function Finale({ year }: { year: number }) {
     const watch = (self: ScrollTrigger) => {
       active = self.isActive;
       gsap.ticker.remove(follow);
-      if (active) gsap.ticker.add(follow);
+      if (active && !phone && !calm) gsap.ticker.add(follow);
       swing();
     };
     ScrollTrigger.create({
@@ -161,7 +170,7 @@ export default function Finale({ year }: { year: number }) {
     });
 
     const [first, rest] = q(".sweep");
-    gsap.timeline({ scrollTrigger: { trigger: scene, start: "top 25%", toggleActions: "play none none reverse" } })
+    if (!calm) gsap.timeline({ scrollTrigger: { trigger: scene, start: "top 25%", toggleActions: "play none none reverse" } })
       .fromTo(first, { "--p": 0 }, { "--p": 1, duration: 0.9, ease: "power1.inOut" }, 0)
       .fromTo(rest, { "--p": 0 }, { "--p": 1, duration: 0.9, ease: "power1.inOut" }, 0.35)
       // The beams take over from the light on the sock.
@@ -169,7 +178,7 @@ export default function Finale({ year }: { year: number }) {
       .fromTo(q(".lights"), { opacity: 0 }, { opacity: 1, duration: 1, ease: "sine.inOut" }, 0.9);
 
     return () => { gsap.ticker.remove(follow); gsap.ticker.remove(draw); unwatch(); };
-  }, { scope: root });
+  }, root);
 
   return (
     <section
@@ -177,35 +186,35 @@ export default function Finale({ year }: { year: number }) {
       id="finale"
       className="relative bg-night"
       // Links to #finale stop at the arena, not at the glow above it.
-      style={{ ...box(m), scrollMarginTop: `${-m.glow}vh` }}
+      style={{ ...box(m), scrollMarginTop: `${-m.glow}svh` }}
     >
       <div className="horizon">
         {/* Same grain as on the paper above, so no seam shows. It also hides stripes in the gradient. */}
-        <div className="absolute inset-0 bg-[url(/media/paper-grain-alpha.webp)] opacity-35 will-change-transform" aria-hidden />
+        <div className="absolute inset-0 bg-[url(/media/paper-grain-alpha.webp)] opacity-35 moves" aria-hidden />
       </div>
 
-      <div className="arena absolute inset-x-0 bottom-0 overflow-hidden" style={{ height: `${m.scene}vh` }}>
+      <div className="arena absolute inset-x-0 bottom-0 overflow-hidden" style={{ height: `${m.scene}svh` }}>
         <div className="absolute inset-0" aria-hidden>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/media/arena.webp" alt="" className="size-full object-cover" />
+          <img src="/media/arena.webp" alt="" fetchPriority="low" className="size-full object-cover phone:object-[62%_50%]" />
           <canvas className="lights absolute inset-0 size-full" />
           {/* 10px larger on every side, because it moves with the mouse */}
-          <div className="arena-leg absolute -inset-2.5 will-change-transform">
-            <canvas className="leg-dim absolute inset-0 size-full object-cover" />
+          <div className="arena-leg absolute -inset-2.5 moves">
+            <canvas className="leg-dim absolute inset-0 size-full object-cover phone:object-[62%_50%]" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/media/arena-leg.webp" alt="" className="leg-lit absolute inset-0 size-full object-cover" />
+            <img src="/media/arena-leg.webp" alt="" fetchPriority="low" className="leg-lit absolute inset-0 size-full object-cover phone:object-[62%_50%]" />
           </div>
-          <div className="absolute inset-x-0 top-0 h-[30vh] bg-linear-to-b from-night to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 h-[22vh] bg-linear-to-t from-night/80 to-transparent" />
+          <div className="absolute inset-x-0 top-0 h-[30svh] bg-linear-to-b from-night to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-[22svh] bg-linear-to-t from-night/80 to-transparent" />
         </div>
 
-        <h2 className="headline cap absolute inset-x-0 top-[9.2vh] text-center text-[4.85vw] whitespace-nowrap">
+        <h2 className="headline cap absolute inset-x-0 top-[9.2svh] text-center text-[4.85vw] whitespace-nowrap phone:text-[min(10.6vw,14svh)]">
           <Sweep to="cream">{t.title[0]}</Sweep> <Sweep to="orange">{t.title[1]}</Sweep>
         </h2>
 
-        <footer className="label absolute inset-x-0 top-[85vh] flex items-start justify-between border-t border-white/12 px-[85px] pt-[1.8vh]">
-          <p className="text-cream/45">© {year} {content.brand}</p>
-          <nav className="flex gap-[34px] pt-[3.7vh] text-cream/65">
+        <footer className="label absolute inset-x-0 top-[85svh] flex items-start justify-between border-t border-white/12 px-[85px] pt-[1.8svh] phone:top-auto phone:bottom-0 phone:flex-col-reverse phone:bg-night/80 phone:px-(--margin) phone:pt-5 phone:text-[12px]">
+          <p className="text-cream/65 phone:flex phone:h-[93px] phone:items-center phone:pl-[69px]">© {year} {content.brand}</p>
+          <nav className="flex gap-[34px] pt-[3.7svh] text-cream/75 phone:flex-wrap phone:gap-x-6 phone:gap-y-4 phone:pt-0">
             <PauseButton />
             {content.footer.links.map((link) => <a key={link} href="#finale" className="foot-link">{link}</a>)}
             <a href="#finale" className="foot-link text-orange">{content.footer.contact} →</a>

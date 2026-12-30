@@ -7,7 +7,8 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "../public/media");
-const FRAMES = 72;
+const FRAMES = 72, FRAMES_PHONE = 36;
+const times0 = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 const BLEED = 160; // drawn around a picture and cut off, so that blurs do not fade out at its edges
 
 // ---------- helpers ----------
@@ -246,10 +247,19 @@ async function make([name, , , draw]) {
 }
 const queue = [...images];
 await Promise.all([1, 2, 3, 4].map(async () => { while (queue.length) await make(queue.shift()); }));
+// Leg frames for phones: every second one, cut out around the legs.
+for (const set of ["legs-back", "legs-front"]) {
+  await Promise.all(times0(FRAMES_PHONE, (i) => {
+    const big = Math.round((i * (FRAMES - 1)) / (FRAMES_PHONE - 1));
+    return make([`${set}-small/${String(i).padStart(3, "0")}.webp`, 800, 1200, () =>
+      sharp(join(OUT, `${set}/${String(big).padStart(3, "0")}.webp`)).extract({ left: 800, top: 0, width: 600, height: 900 }).resize(800, 1200)]);
+  }));
+}
+
 // The paper grain as black with transparency. Laid over a color it looks like "multiply", but costs no blending.
 await make(["paper-grain-alpha.webp", 512, 512, async () => sharp({ create: { width: 512, height: 512, channels: 3, background: "#000" } })
   .joinChannel(await sharp(join(OUT, "paper-grain.webp")).resize(512, 512).greyscale().negate().extractChannel(0).png().toBuffer())]);
 
-console.log(`${made} images made, ${images.length + 1 - made} already there.`);
+console.log(`${made} images made, ${images.length + 2 * FRAMES_PHONE + 1 - made} already there.`);
 const missing = yours.filter((name) => !existsSync(join(OUT, name)));
 if (missing.length) console.log(`Still to come from you: ${missing.join(", ")}`);

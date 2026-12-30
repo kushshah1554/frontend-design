@@ -2,6 +2,7 @@ import Button from "@/components/Button";
 import Sweep from "@/components/Sweep";
 import { content } from "@/content";
 import { gsap, SplitText } from "@/lib/gsap";
+import { vh } from "@/lib/scroll-map";
 
 const t = content.initials;
 const NAME = t.name;
@@ -23,28 +24,27 @@ const CAP_TOP = 6.4, BASELINE = 94.4;
 const PATH = 1000; // length every needle path counts as. GSAP rounds the dash offset to whole numbers.
 const HALF_STROKE = 9.5; // half the width of a letter stroke
 
-// The name moves from here to there, in vw / vh
-const FROM = [91, 2.7], TO = [61, 52], SMALL = 0.38;
-const FONT = 8.06; // vw
-const PANEL = [69.6, 10]; // vw / vh
+// Where the name ends, and how small it gets there. Vw / vh.
+const TO = [61, 52], SMALL = 0.38;
+// The same place on a phone, as parts of the photo: middle of the initials, size of the letters.
+const SOCK = { x: 0.626, y: 0.546, letter: 0.031 }, PHOTO_LEFT = 0.64; // PHOTO_LEFT = object-position
 const zoom = (part: number) => 1.02 + 0.12 * part; // photo, part = 0 to 1
 
 export function Initials() {
   return (
-    <div className="initials invisible absolute inset-0 overflow-hidden bg-night">
+    <div className="initials invisible absolute inset-0 overflow-hidden bg-night motion-reduce:visible! motion-reduce:relative! motion-reduce:h-svh">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/media/initials-bg.webp" alt="" className="initials-photo absolute inset-0 size-full object-cover will-change-transform" />
-      <h2 className="initials-word headline cap absolute top-[6.4vh] left-[4.1vw] text-[13.1vw] whitespace-nowrap">
+      <img src="/media/initials-bg.webp" alt="" fetchPriority="low" className="initials-photo absolute inset-0 size-full object-cover moves" />
+      <h2 className="initials-word headline cap absolute top-[6.4svh] left-[4.1vw] text-[13.1vw] whitespace-nowrap phone:left-(--margin) phone:text-[min(18vw,16svh)]">
         <Sweep to="orange" className="[--mid:var(--orange)]!">{t.word}</Sweep>
       </h2>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/media/initials-foot.webp" alt="" className="initials-photo absolute inset-0 size-full object-cover will-change-transform" />
+      <img src="/media/initials-foot.webp" alt="" fetchPriority="low" className="initials-photo initials-scene phone:h-[60svh]! phone:object-[64%_50%] absolute inset-0 size-full object-cover moves" />
 
-      <div className="initials-ride pointer-events-none absolute inset-0">
+      <div className="initials-ride initials-scene phone:h-[60svh]! pointer-events-none absolute inset-0">
         <p className="sr-only">{NAME}</p>
         <div
-          className="name headline absolute origin-top-left whitespace-pre will-change-transform text-cream [-webkit-text-stroke-color:var(--cream)] [writing-mode:vertical-rl]"
-          style={{ left: `${FROM[0]}vw`, top: `${FROM[1]}vh`, fontSize: `${FONT}vw` }}
+          className="name headline absolute top-[2.7svh] left-[91vw] origin-top-left text-[8.06vw] phone:left-[calc(100vw-14.5svh)] phone:text-[13svh] whitespace-pre moves text-cream [-webkit-text-stroke-color:var(--cream)] [writing-mode:vertical-rl]"
           aria-hidden
         >
           {[...NAME].map((letter, i) => <b key={i} className="inline-block font-normal">{letter}</b>)}
@@ -94,15 +94,15 @@ export function Initials() {
       <svg className="pointer-events-none absolute inset-0 size-full" aria-hidden>
         <path className="leader" fill="none" stroke="rgb(245 241 227 / .6)" />
       </svg>
-      <div className="panel absolute w-[26.4vw] p-[34px]" style={{ left: `${PANEL[0]}vw`, top: `${PANEL[1]}vh` }}>
+      <div className="panel absolute top-[10svh] left-[69.6vw] w-[26.4vw] p-[34px] phone:inset-x-(--margin) phone:top-auto phone:bottom-[88px] phone:w-auto phone:p-5">
         <div className="panel-glass absolute inset-0 origin-top-left bg-[rgb(30_26_16/.45)] backdrop-blur-[24px]" />
         <div className="panel-frame absolute inset-0 border border-white/25">
           {["-top-1 -left-1", "-top-1 -right-1 bg-orange!", "-bottom-1 -left-1", "-right-1 -bottom-1"].map((corner) => (
             <i key={corner} className={`absolute size-2 bg-cream ${corner}`} />
           ))}
         </div>
-        <h3 className="panel-line relative font-mono text-[34px]/[1.2] font-bold uppercase">{t.title}</h3>
-        <p className="panel-text relative mt-4 mb-7 text-[17px]/[1.7] text-cream/65">{t.text}</p>
+        <h3 className="panel-line relative font-mono text-[34px]/[1.2] font-bold uppercase phone:text-[22px]">{t.title}</h3>
+        <p className="panel-text relative mt-4 mb-7 text-[17px]/[1.7] text-cream/80 phone:mt-2 phone:mb-4 phone:text-[14px]/[1.5]">{t.text}</p>
         <div className="panel-line relative"><Button href="#finale">{t.cta}</Button></div>
       </div>
     </div>
@@ -110,23 +110,37 @@ export function Initials() {
 }
 
 /** s0 = start, part = length, both in pixels of scroll. Revert the result before the next call. */
-export function addInitials(tl: gsap.core.Timeline, q: gsap.utils.SelectorFunc, s0: number, part: number) {
+export function addInitials(tl: gsap.core.Timeline, q: gsap.utils.SelectorFunc, phone: boolean, s0: number, part: number) {
   const at = (n: number) => s0 + part * n;
-  const vw = innerWidth / 100, vh = innerHeight / 100;
+  const vw = innerWidth / 100;
+  const name = q(".name")[0] as HTMLElement, scene = q(".initials-scene")[0] as HTMLElement;
+
+  // Measured once, moved with transforms only.
+  const L = q(".name > b") as HTMLElement[];
+  gsap.set(L, { y: 0, scaleY: 1, opacity: 1 });
+  const size = L.map((l) => l.offsetHeight);
+  const em = parseFloat(getComputedStyle(name).fontSize);
+
+  // The initials end on the sock.
+  let small = SMALL, toX = TO[0] * vw, toY = vh(TO[1]);
+  if (phone) {
+    const W = innerWidth, H = scene.offsetHeight;
+    const photoW = Math.max(W, (H * 16) / 9), photoH = (photoW * 9) / 16; // object-fit: cover
+    small = (SOCK.letter * photoW) / em;
+    toX = (W - photoW) * PHOTO_LEFT + SOCK.x * photoW - 0.52 * small * em;
+    toY = (H - photoH) / 2 + SOCK.y * photoH - (small * (size[keep[0]] + size[keep[1]])) / 2;
+  }
 
   tl.fromTo(q(".initials-photo"), { scale: zoom(0) }, { scale: zoom(1), duration: part }, s0)
-    .fromTo(q(".initials-word"), { y: 0 }, { y: -3 * vh, duration: part }, s0)
+    .fromTo(q(".initials-word"), { y: 0 }, { y: -vh(3), duration: part }, s0)
     .fromTo(q(".initials-word .sweep"), { "--p": 0 }, { "--p": 1, duration: part * 0.18 }, at(0.12))
-    .fromTo(q(".name"), { x: 0, y: 0, scale: 1 }, {
-      x: (TO[0] - FROM[0]) * vw, y: (TO[1] - FROM[1]) * vh, scale: SMALL, duration: part * 0.5, ease: "power1.inOut",
+    .fromTo(name, { x: 0, y: 0, scale: 1 }, {
+      x: toX - name.offsetLeft, y: toY - name.offsetTop, scale: small, duration: part * 0.5, ease: "power1.inOut",
     }, at(0.22))
     // From here on the initials belong to the sock, so they grow with the photo.
     .fromTo(q(".initials-ride"), { scale: 1 }, { scale: zoom(1) / zoom(0.72), duration: part * 0.28 }, at(0.72));
 
-  // Letters fold away. Measured once, moved with transforms only.
-  const L = q(".name > b") as HTMLElement[];
-  gsap.set(L, { y: 0, scaleY: 1, opacity: 1 });
-  const size = L.map((l) => l.offsetHeight);
+  // Letters fold away.
   const drop = L.map((_, i) => i).filter((i) => !keep.includes(i)).reverse();
   const step = (part * 0.42) / drop.length;
   drop.forEach((i, n) => {
@@ -139,11 +153,11 @@ export function addInitials(tl: gsap.core.Timeline, q: gsap.utils.SelectorFunc, 
   const split = SplitText.create(q(".panel-text"), { type: "lines" });
   const [title, button] = q(".panel-line");
   const panel = q(".panel")[0] as HTMLElement;
-  const em = FONT * vw;
-  const initialsHeight = SMALL * (size[keep[0]] + size[keep[1]]);
-  const startY = PANEL[1] * vh + panel.offsetHeight * 0.75;
-  q(".leader")[0].setAttribute("d",
-    `M${PANEL[0] * vw} ${startY}H${67.4 * vw}V${TO[1] * vh + initialsHeight / 2}H${TO[0] * vw + 1.04 * SMALL * em + 0.8 * vw}`);
+  const initialsHeight = small * (size[keep[0]] + size[keep[1]]);
+  const startY = panel.offsetTop + panel.offsetHeight * 0.75;
+  q(".leader")[0].setAttribute("d", phone
+    ? `M${toX + 0.52 * small * em} ${panel.offsetTop}V${toY + initialsHeight + 10}`
+    : `M${panel.offsetLeft} ${startY}H${67.4 * vw}V${toY + initialsHeight / 2}H${toX + 1.04 * small * em + 0.8 * vw}`);
   tl.fromTo(q(".panel-frame"), { opacity: 0 }, { opacity: 1, duration: part * 0.03 }, at(0.5))
     .fromTo(q(".panel-glass"), { scale: 0 }, { scale: 1, duration: part * 0.12, ease: "power2.out" }, at(0.5))
     .fromTo(q(".leader"), { drawSVG: "0%" }, { drawSVG: "100%", duration: part * 0.15 }, at(0.6));

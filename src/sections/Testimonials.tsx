@@ -4,13 +4,12 @@ import LoopVideo from "@/components/LoopVideo";
 import { lenis } from "@/components/SmoothScroll";
 import Sweep from "@/components/Sweep";
 import { content } from "@/content";
-import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { gsap, ScrollTrigger, useMode } from "@/lib/gsap";
 import { motion } from "@/lib/motion";
 import { box, map, vh } from "@/lib/scroll-map";
 
 const m = map.testimonials;
 const t = content.testimonials;
-const PINNED = -m.stickyTop; // scroll until the section is pinned
 const DRIFT = map.product.wash; // then the light wash climbs over it
 
 // x and w in vw, y and h in vh from the top of the section
@@ -27,7 +26,8 @@ const EDGES = [
   "inset-x-0 bottom-0 h-px origin-right", "inset-y-0 left-0 w-px origin-bottom",
 ];
 
-const place = ({ x, y }: { x: number; y: number }) => ({ left: `${x}vw`, top: `${y}vh` });
+const SIZE = { height: `${m.height}svh`, top: `${m.stickyTop}svh` };
+const place = ({ x, y }: { x: number; y: number }) => ({ left: `${x}vw`, top: `${y}svh` });
 const two = (n: number) => String(Math.floor(n)).padStart(2, "0");
 
 export default function Testimonials() {
@@ -36,13 +36,29 @@ export default function Testimonials() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [clip, setClip] = useState(0); // number of the clip in the dialog, 0 = closed
 
-  useGSAP(() => {
+  useMode(({ phone, calm }) => {
+    if (calm) return; // the normal page, nothing pinned
     const q = gsap.utils.selector(section);
+    const el = section.current!;
+
+    // On phones the column is as long as its text, so the height is measured.
+    const fit = () => {
+      inner.current!.classList.remove("hidden"); // hidden elements have no size
+      if (!phone) return;
+      el.style.height = `${inner.current!.offsetHeight}px`;
+      el.style.top = `${vh(100) - inner.current!.offsetHeight}px`;
+    };
+    fit();
+    ScrollTrigger.addEventListener("refreshInit", fit);
+    /** Scroll until the section is pinned, in vh. */
+    const pinned = () => (el.offsetHeight / vh(100)) * 100 - 100;
+    const PINNED = pinned();
 
     // Parallax while the section scrolls, then the drift while it is pinned. Time = vh of scroll.
     const move = gsap.timeline({ defaults: { ease: "none" } });
     move.fromTo(q(".talk-bg, .talk-title"), { y: 0 }, { y: () => -vh(4), duration: DRIFT }, 100 + PINNED);
-    FRAMES.forEach(({ faster, drift }, i) => {
+    if (phone) move.to(q(".talk-frame, .talk-quote"), { y: () => -vh(4), duration: DRIFT }, 100 + PINNED);
+    else FRAMES.forEach(({ faster, drift }, i) => {
       const y = -faster * PINNED;
       move.fromTo(q(".talk-frame")[i], { y: () => vh(faster * 100) }, { y: () => vh(y), duration: 100 + PINNED }, 0)
         .to(q(".talk-frame")[i], { y: () => vh(y - drift), duration: DRIFT }, 100 + PINNED);
@@ -65,25 +81,26 @@ export default function Testimonials() {
       animation: move,
       trigger: section.current,
       start: "top bottom",
-      end: () => `+=${vh(100 + PINNED + DRIFT)}`,
+      end: () => `+=${vh(100 + pinned() + DRIFT)}`,
       scrub: true,
       invalidateOnRefresh: true,
       onToggle: watch,
       onRefresh: watch,
     });
 
-    // Timed parts. The numbers of the layout are used, because the elements themselves may be hidden or shifted.
-    const arrive = (y: number) => gsap.timeline({
-      scrollTrigger: { trigger: section.current, start: () => `top+=${vh(y)} 85%`, toggleActions: "play none none reverse" },
+    // Timed parts. The numbers of the layout are used, because the elements themselves may be shifted.
+    const arrive = (part: HTMLElement, y: number) => gsap.timeline({
+      scrollTrigger: { trigger: section.current, start: () => `top+=${phone ? part.offsetTop : vh(y)} 85%`, toggleActions: "play none none reverse" },
     });
     LINES.forEach(({ y }, i) => {
-      const [line, stop] = q(".talk-line")[i].querySelectorAll(".sweep");
-      const tl = arrive(y).fromTo(line, { "--p": 0 }, { "--p": 1, duration: 0.9, ease: "power1.inOut" });
+      const part = q(".talk-line")[i];
+      const [line, stop] = part.querySelectorAll(".sweep");
+      const tl = arrive(part, y).fromTo(line, { "--p": 0 }, { "--p": 1, duration: 0.9, ease: "power1.inOut" });
       if (stop) tl.fromTo(stop, { "--p": 0 }, { "--p": 1, duration: 0.3, ease: "none" });
     });
     FRAMES.forEach(({ y }, i) => {
-      const f = gsap.utils.selector(q(".talk-frame")[i]);
-      arrive(y)
+      const part = q(".talk-frame")[i], f = gsap.utils.selector(part);
+      arrive(part, y)
         .fromTo(f(".corner"), { opacity: 0 }, { opacity: 1, duration: 0.15 })
         .fromTo(f(".edge-x"), { scaleX: 0 }, { scaleX: 1, duration: 0.4, ease: "power1.inOut" })
         .fromTo(f(".edge-y"), { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: "power1.inOut" }, "<")
@@ -92,14 +109,19 @@ export default function Testimonials() {
         .fromTo(f(".small"), { opacity: 0 }, { opacity: 1, duration: 0.4 });
     });
     QUOTES.forEach(({ y }, i) => {
-      const f = gsap.utils.selector(q(".talk-quote")[i]);
-      arrive(y)
+      const part = q(".talk-quote")[i], f = gsap.utils.selector(part);
+      arrive(part, y)
         .fromTo(f(".quote-line"), { scaleX: 0 }, { scaleX: 1, duration: 0.3, ease: "power1.inOut" })
         .fromTo(f(".word"), { opacity: 0, x: -6 }, { opacity: 1, x: 0, duration: 0.2, stagger: 0.04 });
     });
 
-    return () => gsap.ticker.remove(run);
-  }, { scope: section });
+    return () => {
+      gsap.ticker.remove(run);
+      ScrollTrigger.removeEventListener("refreshInit", fit);
+      inner.current?.classList.remove("hidden");
+      Object.assign(el.style, SIZE);
+    };
+  }, section);
 
   const open = (n: number) => {
     setClip(n);
@@ -112,19 +134,28 @@ export default function Testimonials() {
       ref={section}
       id="testimonials"
       // clip-path cuts the fixed background to this section. No transform on it or on .inner, or the background scrolls.
-      className="sticky bg-night [clip-path:inset(0)]"
-      style={{ ...box(m), top: `${m.stickyTop}vh` }}
+      className="sticky bg-night [clip-path:inset(0)] motion-reduce:relative! motion-reduce:top-0! phone:motion-reduce:h-auto!"
+      style={{ ...box(m), ...SIZE }}
     >
-      <div ref={inner}>
-        <div className="talk-bg will-change-transform fixed inset-x-0 top-0 -z-1 h-[104vh] bg-[url(/media/talk-bg.webp)] bg-cover bg-center" aria-hidden />
+      <div ref={inner} className="phone:flex phone:flex-col phone:px-(--margin) phone:pt-[14svh] phone:pb-[24svh]">
+        <div className="talk-bg moves fixed inset-x-0 top-0 -z-1 h-[104svh] motion-reduce:absolute motion-reduce:h-full bg-[url(/media/talk-bg.webp)] bg-cover bg-center" aria-hidden />
+
+        <h2 className="talk-title headline pointer-events-none moves absolute inset-x-0 top-0 z-1 text-[12.67vw] whitespace-nowrap phone:static phone:text-[min(21vw,24svh)]">
+          {t.title.map((line, i) => (
+            <span key={line} className={`talk-line cap absolute phone:static phone:block ${i === 1 ? "phone:ml-[8vw]" : ""}`} style={place(LINES[i])}>
+              <Sweep to="cream" className={i === 1 ? "[--final:var(--cream-2)]!" : ""}>{line}</Sweep>
+              {i === t.title.length - 1 ? <Sweep to="orange">.</Sweep> : " "}
+            </span>
+          ))}
+        </h2>
 
         {FRAMES.map((frame, i) => {
           const { name, role } = t.items[i];
           return (
-            <figure key={i} className="talk-frame absolute will-change-transform" style={{ ...place(frame), width: `${frame.w}vw` }}>
+            <figure key={i} className="talk-frame absolute moves phone:static phone:mt-16 phone:w-[min(78vw,75svh)]!" style={{ ...place(frame), width: `${frame.w}vw`, order: 2 * i + 1 }}>
               <button
-                className="relative block w-full cursor-pointer text-left font-mono text-[13px] tracking-[.06em] focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-orange"
-                style={{ height: `${frame.h}vh` }}
+                className="relative block w-full phone:aspect-2/3 phone:h-auto! cursor-pointer text-left font-mono text-[13px] tracking-[.06em] focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-orange"
+                style={{ height: `${frame.h}svh` }}
                 onClick={() => open(i + 1)}
                 data-clip // PlayPill follows the cursor over it
                 aria-label={`${t.play} ${name}`}
@@ -137,33 +168,24 @@ export default function Testimonials() {
                 ))}
                 {CORNERS.map((corner) => <i key={corner} className={`corner absolute size-[5px] bg-white ${corner}`} />)}
                 <span className="play-pill absolute top-1/2 left-1/2 hidden -translate-1/2 pointer-coarse:flex" aria-hidden>{t.pill}</span>
-                <span className="small absolute inset-3 block" aria-hidden>
+                <span className="small absolute inset-3 block *:bg-black/65 *:px-1.5" aria-hidden>
                   <span className="absolute top-0 left-0 flex items-center gap-2">
                     <i className="rec-dot size-2 rounded-full bg-orange" />{t.camera.rec}
                   </span>
                   <span className="timecode absolute top-0 right-0">00:04:00</span>
                   <span className="absolute bottom-0 left-0">{t.camera.cam} {two(i + 1)}</span>
-                  <span className="absolute right-0 bottom-0 text-white/60">{t.camera.format}</span>
+                  <span className="absolute right-0 bottom-0">{t.camera.format}</span>
                 </span>
               </button>
               <figcaption className="small label mt-4 leading-[1.7]">
-                {name}<br /><span className="text-cream/50">{role}</span>
+                {name}<br /><span className="text-cream/60">{role}</span>
               </figcaption>
             </figure>
           );
         })}
 
-        <h2 className="talk-title headline pointer-events-none will-change-transform absolute inset-x-0 top-0 text-[12.67vw] whitespace-nowrap">
-          {t.title.map((line, i) => (
-            <span key={line} className="talk-line cap absolute" style={place(LINES[i])}>
-              <Sweep to="cream" className={i === 1 ? "[--final:var(--cream-2)]!" : ""}>{line}</Sweep>
-              {i === t.title.length - 1 ? <Sweep to="orange">.</Sweep> : " "}
-            </span>
-          ))}
-        </h2>
-
         {t.items.map(({ quote }, i) => (
-          <blockquote key={i} className="talk-quote absolute max-w-[24vw] -rotate-2" style={place(QUOTES[i])}>
+          <blockquote key={i} className="talk-quote moves absolute z-1 max-w-[24vw] -rotate-2 phone:static phone:mt-8 phone:max-w-[78vw]" style={{ ...place(QUOTES[i]), order: 2 * i + 2 }}>
             <i className="quote-line block h-0.5 w-[75px] origin-left bg-orange" />
             <p className="mt-5 font-hand text-[clamp(26px,1.98vw,38px)]/[1.2] font-medium">
               {`“${quote}”`.split(" ").map((word, n) => (
@@ -188,7 +210,7 @@ export default function Testimonials() {
         {clip > 0 && (
           <video
             src={`/media/talk/${clip}.mp4`} poster={`/media/talk/${clip}.webp`}
-            className="aspect-9/16 h-[80vh] border border-white/60 object-cover" controls autoPlay playsInline
+            className="aspect-9/16 h-[80svh] border border-white/60 object-cover" controls autoPlay playsInline
           />
         )}
       </dialog>

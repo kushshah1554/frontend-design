@@ -31,7 +31,7 @@ export default function SoundButton() {
   return (
     <button
       ref={root}
-      className="widget invisible fixed bottom-[25px] left-[64px] flex size-[53px] cursor-pointer items-center justify-center gap-[3px] rounded-full [--edge:.2] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-orange"
+      className="widget invisible fixed bottom-[25px] left-[64px] phone:bottom-5 phone:left-(--margin) flex size-[53px] cursor-pointer items-center justify-center gap-[3px] rounded-full [--edge:.2] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-orange"
       style={{ zIndex: layer.header }}
       onClick={toggle}
       aria-label={content.sound}

@@ -5,6 +5,7 @@ import Logo from "@/components/Logo";
 import { content } from "@/content";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { heroEnter } from "@/lib/intro";
+import { isCalm } from "@/lib/mode";
 import { lightWhile } from "@/lib/light";
 import { layer, vh } from "@/lib/scroll-map";
 
@@ -24,7 +25,7 @@ export default function Header() {
     const slide = (hide: boolean) => {
       if (hide === hidden) return;
       hidden = hide;
-      gsap.to(root.current, { yPercent: hide ? -100 : 0, duration: 0.45, ease: "power2.inOut", overwrite: "auto" });
+      gsap.to(root.current, { yPercent: hide ? -100 : 0, duration: isCalm() ? 0 : 0.45, ease: "power2.inOut", overwrite: "auto" });
     };
     ScrollTrigger.create({
       start: 0,
@@ -40,7 +41,7 @@ export default function Header() {
   return (
     <header
       ref={root}
-      className="site-header pointer-events-none invisible fixed inset-x-0 top-0 flex items-start justify-between px-[3.33vw] pt-[51px] pb-4 *:pointer-events-auto"
+      className="site-header pointer-events-none invisible fixed inset-x-0 top-0 flex items-start justify-between px-(--margin) pt-[51px] pb-4 phone:pt-5 *:pointer-events-auto"
       style={{ zIndex: layer.header }}
     >
       <a href="#hero" aria-label={content.brand}><Logo className="w-[77px]" /></a>
