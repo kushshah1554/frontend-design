@@ -134,7 +134,8 @@ export default function Intro() {
         .fromTo(bar.current, { scaleX: 0 }, { scaleX: 1, duration: COUNT, ease: "none" }, 0)
         .to(button, { autoAlpha: 1, duration: 0.6 }, 1.6);
     });
-    document.fonts.load(`100px ${family}`).then(start, start);
+    // Anton alone. The list ends with a fallback that rejects at once on systems without Arial.
+    document.fonts.load(`100px ${family.split(",")[0]}`).then(start, start);
 
     return () => {
       dead = true;

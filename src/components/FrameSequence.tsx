@@ -2,10 +2,10 @@
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 
 export type SeqHandle = { draw: (progress: number) => void };
-type Props = { count: number; url: (i: number) => string; className?: string; ref?: Ref<SeqHandle> };
+type Props = { count: number; url: (i: number) => string; className?: string; onReady?: () => void; ref?: Ref<SeqHandle> };
 
 /** Draws an image sequence to one canvas. Call draw(0..1) from any GSAP tween. */
-export default function FrameSequence({ count, url, className, ref }: Props) {
+export default function FrameSequence({ count, url, className, onReady, ref }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const frames = useRef<(ImageBitmap | null)[]>([]);
   const last = useRef(-1);
@@ -49,7 +49,7 @@ export default function FrameSequence({ count, url, className, ref }: Props) {
         draw(want.current);
       }
     };
-    void Promise.all([worker(), worker(), worker(), worker()]);
+    void Promise.all([worker(), worker(), worker(), worker()]).then(() => { if (!dead) onReady?.(); });
     return () => { dead = true; frames.current.forEach((f) => f?.close()); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [count]);

@@ -184,6 +184,12 @@ const rays = (w, h) => blur("rays", 16, times(6, (i) => {
   return `<path d="M${w / 2 - 14 + i * 5},-60 h18 L${x + half},${h} h${-half * 2}Z" fill="url(#beam)" fill-opacity="${0.6 + (i % 2) * 0.3}"/>`;
 }));
 
+/** Not a stand-in: the soft wavy edge where the hero ends in black. */
+const heroEdge = (w, h) => blur("edge", 20, `<path fill="#0B0A08" d="M-160,${h * 2} ${times(57, (i) => {
+  const x = -160 + i * 40;
+  return `L${x},${(h * (0.52 + 0.13 * Math.sin(x / 173) + 0.09 * Math.sin(x / 71 + 1) + 0.05 * Math.sin(x / 37 + 2))).toFixed(1)} `;
+})} V${h * 2}Z"/>`);
+
 /** Every pixel is averaged with its neighbours across the borders, so the tile has no seam. */
 function paperGrain(n) {
   seed = 5;
@@ -215,6 +221,7 @@ const images = [
   pic("arena-lit.webp", 2560, 1440, arena),
   pic("arena-leg.webp", 2560, 1440, arenaLeg),
   pic("rays.webp", 1600, 1000, rays),
+  ["hero-edge.webp", 1920, 200, () => svg(1920, 200, heroEdge(1920, 200), BLEED)],
   ["paper-grain.webp", 512, 512, () => paperGrain(512)], // no name on it: the tile repeats, so the text would too
 ];
 

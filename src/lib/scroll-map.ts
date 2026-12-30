@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 export const STAGE = 100; // height of a sticky stage
 
 export const map = {
-  hero: { height: 100, z: 20 },
+  hero: { height: 100, z: 20, edge: 12, hintGone: 25, jumpFrom: 34, jumpTo: 72 },
   court: { height: 425, overlap: 100, z: 10, visibleFrom: 100, coverFrom: 225, coverTo: 325 },
   // The height of tech is travel + 600vh. TechStage sets it from the real track width.
   tech: {
@@ -20,6 +20,9 @@ export const map = {
 /** Scroll after the track has stopped, while the tech stage is still pinned: 500vh. */
 export const TECH_AFTER =
   map.tech.curtainClose + map.tech.curtainHold + map.tech.curtainOpen + map.tech.initials;
+
+/** Leg frames: "legs-back" and "legs-front". */
+export const LEG_FRAMES = 72;
 
 /** Fixed layers. */
 export const layer = { stage3d: 25, legs: 35, header: 50, scoreboard: 60, intro: 100 } as const;

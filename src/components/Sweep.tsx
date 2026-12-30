@@ -3,7 +3,7 @@ import { useRef, type ReactNode } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
 
 type Props = {
-  to: "cream" | "orange" | "ink";
+  to: "cream" | "orange" | "ink" | "peach";
   /** Unlit letters stay visible in dark gray. */
   ghost?: boolean;
   /** Plays by itself. Without it, a section timeline drives --p from 0 to 1. */

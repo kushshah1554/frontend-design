@@ -51,6 +51,8 @@ body {
     letter-spacing: -0.005em;
     -webkit-text-stroke: .04em transparent; /* heavier letters, needs a clipped gradient as color */
   }
+  /* For "top of the capitals at": lifts a headline by the space above its letters. */
+  .cap { margin-top: -.064em; }
   .label {
     font: 500 14px var(--font-geist-mono);
     text-transform: uppercase;
@@ -85,6 +87,7 @@ body {
 .sweep-cream  { --final: var(--cream);  --mid: var(--orange); }
 .sweep-orange { --final: var(--orange); --mid: var(--cream); }
 .sweep-ink    { --final: var(--ink);    --mid: var(--orange); }
+.sweep-peach  { --final: var(--peach);  --mid: var(--orange); }
 .sweep-ghost  { --off: var(--ghost); }
 
 /* ---------- Button ---------- */
@@ -140,3 +143,16 @@ body {
 .btn-dark .btn-tile::before { background: var(--cream); }
 .btn-large { height: 65px; font-size: 17px; }
 .btn-large .btn-tile { width: 36px; height: 36px; }
+
+/* ---------- Hero headline: three copies on top of each other ---------- */
+.hero-line > * { position: absolute; top: 0; left: 0; white-space: nowrap; }
+.hero-burn { mix-blend-mode: overlay; }
+.hero-solid { opacity: .85; mask: linear-gradient(90deg, transparent 55%, #000 78%); }
+.hero-solid .sweep { --final: #E8D9AC; }
+.hero-gold {                               /* --g: center of the passing light, 0 = left end, 1 = right end */
+  --g: -1; --c: calc(var(--g) * 100%);
+  color: transparent; opacity: .7;
+  background: linear-gradient(110deg, transparent calc(var(--c) - 14%), #F2B84B var(--c), transparent calc(var(--c) + 14%));
+  -webkit-background-clip: text;
+  background-clip: text;
+}

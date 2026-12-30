@@ -7,6 +7,8 @@ export const content = {
     sub: "Knitted for the final minute",
     body: "four knit zones shaped around how players move. Worn in real games. Measured on court, not in a slogan.",
     secondCta: "Explore the tech",
+    scroll: "Scroll to explore",
+    tracker: ["TRK·01", "CREW / 01"],
     rotating: ["Small things decide games.", "Made for the final quarter.", "Dry from first whistle to last.", "Grip you forget about."],
   },
   court: ["Chosen", "for every minute."],
