@@ -3,7 +3,9 @@ import { useRef } from "react";
 import LoopVideo from "@/components/LoopVideo";
 import Sweep from "@/components/Sweep";
 import { content } from "@/content";
-import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { gsap, ScrollTrigger, useGSAP, type SplitText } from "@/lib/gsap";
+import { addCurtain, Curtain } from "@/sections/Curtain";
+import { addInitials, Initials } from "@/sections/Initials";
 import { box, map, STAGE, TECH_AFTER, vh } from "@/lib/scroll-map";
 
 const m = map.tech;
@@ -36,13 +38,13 @@ function SteppedTitle({ lines, className, left, size, children }: {
 export default function TechStage() {
   const wrapper = useRef<HTMLElement>(null);
   const track = useRef<HTMLDivElement>(null);
-  const curtain = useRef<HTMLDivElement>(null);
-  const initials = useRef<HTMLDivElement>(null);
 
   useGSAP(() => {
     const q = gsap.utils.selector(wrapper);
     const travel = () => track.current!.offsetWidth - innerWidth; // not scrollWidth, it counts the shifted lines too
     const tl = gsap.timeline({ paused: true, defaults: { ease: "none" } });
+
+    let split: SplitText | undefined;
 
     // Timeline time = pixels of scroll, so a new window size needs a new timeline.
     const build = () => {
@@ -52,10 +54,14 @@ export default function TechStage() {
       wrapper.current!.style.height = `${T + vh(TECH_AFTER + STAGE)}px`;
       tl.clear()
         .fromTo(track.current, { x: 0 }, { x: -T, duration: T }, 0)
-        .fromTo(curtain.current, { y: 0, yPercent: -100 }, { yPercent: 0, duration: shut - T }, T)
-        .fromTo(initials.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 1 }, shut)
-        .to(curtain.current, { yPercent: 100, duration: vh(m.curtainOpen) }, open)
-        .to({}, { duration: vh(m.initials) });
+        .to({}, { duration: vh(TECH_AFTER) }, T);
+      addCurtain(tl, q(".curtain-row"), T, vh(m.curtainClose), vh(m.curtainHold), vh(m.curtainOpen));
+      // Swapped while the curtain is shut
+      const swap = (shut + open) / 2;
+      tl.fromTo(track.current, { autoAlpha: 1 }, { autoAlpha: 0, duration: 1 }, swap)
+        .fromTo(q(".initials"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 1 }, swap);
+      split?.revert();
+      split = addInitials(tl, q, open + vh(m.initialsIntoOpen), vh(m.initials));
       // The wrapper of a card drifts, the card inside it rises, so the two never fight.
       q(".tech-drift").forEach((card, i) => {
         const y = DRIFT * vw(CARDS[i] - EXACT_AT);
@@ -153,8 +159,8 @@ export default function TechStage() {
 
           <SteppedTitle lines={content.team} className="tech-team top-[37vh]" left={TEAM} size={5.64} />
         </div>
-        <div ref={initials} className="placeholder invisible absolute inset-0 bg-night">Initials</div>
-        <div ref={curtain} className="placeholder absolute inset-0 -translate-y-full bg-knit-a">Curtain</div>
+        <Initials />
+        <Curtain />
       </div>
     </section>
   );
