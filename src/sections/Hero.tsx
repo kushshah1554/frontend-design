@@ -1,11 +1,11 @@
 "use client";
 import { useRef } from "react";
 import Button from "@/components/Button";
-import FrameSequence, { type SeqHandle } from "@/components/FrameSequence";
+import FrameSequence from "@/components/FrameSequence";
 import Scramble, { type ScrambleHandle } from "@/components/Scramble";
 import Sweep from "@/components/Sweep";
 import { content } from "@/content";
-import { frontLeg } from "@/fixed/Legs";
+import { backLeg } from "@/fixed/Legs";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { frontLegReady, heroEnter, heroReady } from "@/lib/intro";
 import { box, LEG_FRAMES, map, vh } from "@/lib/scroll-map";
@@ -45,7 +45,6 @@ function dust(canvas: HTMLCanvasElement) {
 
 export default function Hero() {
   const root = useRef<HTMLElement>(null);
-  const backLeg = useRef<SeqHandle>(null);
   const lines = useRef<(ScrambleHandle | null)[]>([]);
   const backReady = useRef(() => {});
 
@@ -75,16 +74,9 @@ export default function Hero() {
     const scrubbed = (end: () => number, start: () => number = () => 0) =>
       ({ trigger: hero, start, end, scrub: true, invalidateOnRefresh: true });
 
-    gsap.to(legs, { y: () => -innerHeight, ease: "none", scrollTrigger: scrubbed(() => innerHeight) });
     // The edge waits below the picture, so that nothing dark shows before the first scroll.
     gsap.fromTo(q(".edge"), { yPercent: 100 }, { yPercent: 0, ease: "none", scrollTrigger: scrubbed(() => vh(m.edge)) });
     gsap.fromTo(q(".hint"), { opacity: 1 }, { opacity: 0, ease: "none", scrollTrigger: scrubbed(() => vh(m.hintGone), () => vh(5)) });
-
-    const jump = (self: ScrollTrigger) => {
-      backLeg.current?.draw(self.progress);
-      frontLeg.current?.draw(self.progress);
-    };
-    ScrollTrigger.create({ trigger: hero, start: () => vh(m.jumpFrom), end: () => vh(m.jumpTo), onUpdate: jump, onRefresh: jump });
 
     // ---------- always alive, while the hero is on screen ----------
     const light = gsap.timeline({ repeat: -1, repeatDelay: 2.9, defaults: { duration: 1.1, ease: "sine.inOut" } })
@@ -115,7 +107,6 @@ export default function Hero() {
     let entered = false, onScreen = true, running = false;
     const wake = () => {
       const run = onScreen && entered;
-      legs.style.visibility = onScreen ? "visible" : "hidden";
       if (run === running) return;
       running = run;
       loops.forEach((l) => l.paused(!run));
@@ -129,9 +120,9 @@ export default function Hero() {
 
     // ---------- mouse ----------
     const leg = { x: 0, y: 0 };
-    const pair = [q("canvas.leg")[0], legs.querySelector("canvas")];
-    const setX = gsap.quickSetter(pair, "x", "px"), setY = gsap.quickSetter(pair, "y", "px");
-    const place = () => { setX(leg.x); setY(leg.y); }; // one value for both layers, so they cannot drift apart
+    const all = [q("canvas.leg")[0], ...legs.querySelectorAll("canvas")];
+    const setX = gsap.quickSetter(all, "x", "px"), setY = gsap.quickSetter(all, "y", "px");
+    const place = () => { setX(leg.x); setY(leg.y); }; // one value for all layers, so they cannot drift apart
     const legX = gsap.quickTo(leg, "x", { duration: 0.8, ease: "power2.out", onUpdate: place });
     const legY = gsap.quickTo(leg, "y", { duration: 0.8, ease: "power2.out", onUpdate: place });
     const glowX = gsap.quickTo(q(".glow"), "x", { duration: 0.9, ease: "power2.out" });

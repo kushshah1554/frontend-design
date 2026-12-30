@@ -14,6 +14,8 @@ export const map = {
   // The height of tech is travel + 600vh. TechStage sets it from the real track width.
   tech: {
     overlap: 100, z: 30, trackVw: 409,
+    // The player lands while the top edge of the section moves from 45% to 10% of the screen.
+    landFrom: 280, landTo: 315,
     curtainClose: 80, curtainHold: 20, curtainOpen: 80,
     initials: 320, initialsIntoOpen: 44,
   },

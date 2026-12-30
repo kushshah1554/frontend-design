@@ -156,3 +156,7 @@ body {
   -webkit-background-clip: text;
   background-clip: text;
 }
+
+/* ---------- Legs in the tech section: darker than in the hero ---------- */
+.legs-landing .leg-front { filter: brightness(.8); }
+.legs-landing .leg-back { filter: brightness(.25); }

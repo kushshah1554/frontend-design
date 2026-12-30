@@ -1,20 +1,59 @@
 "use client";
-import { createRef } from "react";
+import { createRef, useRef } from "react";
 import FrameSequence, { type SeqHandle } from "@/components/FrameSequence";
+import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { frontLegReady } from "@/lib/intro";
-import { layer, LEG_FRAMES } from "@/lib/scroll-map";
+import { layer, LEG_FRAMES, map, vh } from "@/lib/scroll-map";
 
 const url = (i: number) => `/media/legs-front/${String(i).padStart(3, "0")}.webp`;
+const { hero, court, tech } = map;
 
-/** The hero draws this leg together with its own back leg, so both always show the same frame. */
-export const frontLeg = createRef<SeqHandle>();
+/** Both legs. This one stands inside the hero, behind its headline. */
+export const backLeg = createRef<SeqHandle>();
+/** Only the front leg, in this layer. */
+const frontLeg = createRef<SeqHandle>();
 
 export default function Legs() {
+  const root = useRef<HTMLDivElement>(null);
+  const copy = useRef<HTMLCanvasElement>(null);
+
+  // One place moves and draws both legs, for the jump out of the hero and for the landing.
+  useGSAP(() => {
+    const el = root.current!;
+    const setX = gsap.quickSetter(el, "x", "px"), setY = gsap.quickSetter(el, "y", "px");
+    const part = (scroll: number, from: number, to: number) => gsap.utils.clamp(0, 1, (scroll - vh(from)) / vh(to - from));
+    let drawn = -1;
+
+    const place = (self: ScrollTrigger) => {
+      const scroll = self.scroll();
+      const landing = scroll > vh(court.coverFrom); // nobody sees the switch, the layer is hidden there
+      const x = landing ? innerWidth * -0.3 - Math.max(0, scroll - vh(court.coverTo)) : 0; // rides along with the track
+      setX(x);
+      setY(landing ? 0 : -scroll); // locked to the hero
+      el.style.visibility = (landing ? scroll > vh(tech.landFrom) && x > -innerWidth : scroll < innerHeight) ? "" : "hidden";
+      el.classList.toggle("legs-landing", landing);
+
+      const progress = landing ? 1 - part(scroll, tech.landFrom, tech.landTo) : part(scroll, hero.jumpFrom, hero.jumpTo);
+      backLeg.current?.draw(progress);
+      frontLeg.current?.draw(progress);
+      if (!landing || progress === drawn) { drawn = progress; return; }
+      drawn = progress;
+      // A copy of the hero canvas, because a second set of 72 decoded frames would cost 400 MB.
+      const c = copy.current!, from = document.querySelector<HTMLCanvasElement>("#hero canvas.leg")!;
+      if (c.width !== from.width) { c.width = from.width; c.height = from.height; }
+      const ctx = c.getContext("2d")!;
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.drawImage(from, 0, 0);
+    };
+    ScrollTrigger.create({ start: 0, end: () => vh(court.coverTo) + innerWidth, onUpdate: place, onRefresh: place });
+  }, { scope: root });
+
   return (
-    <div id="legs" className="pointer-events-none fixed inset-0 overflow-hidden" style={{ zIndex: layer.legs }} aria-hidden>
-      <FrameSequence ref={frontLeg} count={LEG_FRAMES} url={url} onReady={frontLegReady.open} className="absolute inset-0 size-full object-cover" />
+    <div ref={root} id="legs" className="pointer-events-none fixed inset-0 overflow-hidden" style={{ zIndex: layer.legs }} aria-hidden>
+      <canvas ref={copy} className="leg-back absolute inset-0 hidden size-full object-cover [.legs-landing>&]:block" />
+      <FrameSequence ref={frontLeg} count={LEG_FRAMES} url={url} onReady={frontLegReady.open} className="leg-front absolute inset-0 size-full object-cover" />
       {/* Light sweep of the hero. It has to lie over this leg, so it lives here. It fades out above the dark edge. */}
-      <div className="light-band absolute -top-[20vh] left-0 h-[140vh] w-[36vw] bg-linear-to-r from-transparent via-[#FFE9B8]/15 to-transparent mask-b-from-60% mask-b-to-80% opacity-0" />
+      <div className="light-band absolute -top-[20vh] left-0 h-[140vh] w-[36vw] bg-linear-to-r from-transparent via-[#FFE9B8]/15 to-transparent mask-b-from-60% mask-b-to-80% opacity-0 [.legs-landing>&]:hidden" />
     </div>
   );
 }
