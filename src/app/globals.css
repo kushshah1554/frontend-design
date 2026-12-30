@@ -97,6 +97,7 @@ body {
   height: 57px; padding: 0 13px 0 33px; border-radius: 4px; overflow: hidden; white-space: nowrap;
   background: var(--cream); color: var(--ink);
   font: 500 14px var(--font-geist-mono); letter-spacing: .16em; text-transform: uppercase;
+  transition: background-color .3s, color .3s;
 }
 .btn-fill {
   position: absolute; inset: 0; background: var(--orange);
@@ -109,10 +110,10 @@ body {
   content: attr(data-text); position: absolute; inset: 0;
   transform: translateY(110%); color: var(--cream); transition: transform var(--d) var(--e);
 }
-.btn-tile { position: relative; flex: none; width: 32px; height: 32px; color: var(--cream); }
+.btn-tile { position: relative; flex: none; width: 32px; height: 32px; color: var(--cream); transition: color .3s; }
 .btn-tile::before {
   content: ""; position: absolute; inset: 0; border-radius: 2px; background: var(--ink);
-  transition: rotate var(--d) var(--e);
+  transition: rotate var(--d) var(--e), background-color .3s;
 }
 .btn-arrows { position: absolute; inset: 0; overflow: hidden; }
 .btn-arrows i {
@@ -138,9 +139,9 @@ body {
 .btn:focus-visible .btn-arrows i:last-child { translate: 0 0; }
 
 .btn-ghost { padding: 0 33px; background: transparent; color: var(--cream); border: 1px solid rgb(245 241 227 / .28); }
-.btn-dark { background: var(--ink); color: var(--cream); }
-.btn-dark .btn-tile { color: var(--orange); }
-.btn-dark .btn-tile::before { background: var(--cream); }
+.btn-dark, .on-light .btn { background: var(--ink); color: var(--cream); }
+.btn-dark .btn-tile, .on-light .btn-tile { color: var(--orange); }
+.btn-dark .btn-tile::before, .on-light .btn-tile::before { background: var(--cream); }
 .btn-large { height: 65px; font-size: 17px; }
 .btn-large .btn-tile { width: 36px; height: 36px; }
 
@@ -163,7 +164,7 @@ body {
 
 /* ---------- Testimonials ---------- */
 .rec-dot { animation: rec 1.2s steps(1) infinite; }
-.motion-off .rec-dot { animation-play-state: paused; }
+.motion-off :is(.rec-dot, .sound-bar) { animation-play-state: paused; }
 @keyframes rec { 50% { opacity: 0; } }
 
 /* ---------- Product: light wash ----------
@@ -216,3 +217,24 @@ body {
 }
 .foot-link:hover, .foot-link:focus-visible { color: var(--cream); }
 .foot-link:hover::after, .foot-link:focus-visible::after { transform: none; }
+
+/* ---------- Header, sound button, scoreboard, play pill ---------- */
+.site-header { color: var(--cream); transition: color .3s; }
+.widget {                                              /* glass */
+  color: var(--cream); background: rgb(17 15 11 / .5); border: 1px solid rgb(255 255 255 / var(--edge, .25));
+  backdrop-filter: blur(12px); transition: color .3s, background-color .3s, border-color .3s;
+}
+.widget:has(:focus-visible) { opacity: 1 !important; }  /* the scoreboard is hidden over the hero */
+.widget.on-light { background: rgb(245 239 222 / .6); border-color: rgb(30 26 16 / .25); }
+.site-header.on-light, .widget.on-light { color: var(--ink); }
+.sound-bar { transform: scaleY(.18); transform-origin: bottom; animation: wave 1.65s ease-in-out infinite; }
+@keyframes wave { 0%, 80%, 100% { transform: scaleY(.18); } 30%, 50% { transform: none; } }
+.tick { opacity: .25; transition: opacity .25s, background-color .3s; }
+.tick.on { opacity: .85; }
+.low .tick.on { background: var(--orange); opacity: 1; }
+.play-pill {
+  align-items: center; justify-content: center; gap: 5px; width: 55px; height: 21px; border-radius: 99px;
+  background: var(--cream); color: var(--ink); font: 500 9px var(--font-geist-mono); letter-spacing: .16em; text-transform: uppercase;
+}
+.play-pill::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--orange); }
+@media (hover: hover) and (pointer: fine) { [data-clip] { cursor: none; } }

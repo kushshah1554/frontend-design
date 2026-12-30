@@ -203,9 +203,9 @@ export default function Finale({ year }: { year: number }) {
           <Sweep to="cream">{t.title[0]}</Sweep> <Sweep to="orange">{t.title[1]}</Sweep>
         </h2>
 
-        <footer className="label absolute inset-x-0 top-[85vh] flex items-start justify-between border-t border-white/12 px-[85px] pt-[3.5vh]">
+        <footer className="label absolute inset-x-0 top-[85vh] flex items-start justify-between border-t border-white/12 px-[85px] pt-[1.8vh]">
           <p className="text-cream/45">© {year} {content.brand}</p>
-          <nav className="flex gap-[34px] pt-[2vh] text-cream/65">
+          <nav className="flex gap-[34px] pt-[3.7vh] text-cream/65">
             <PauseButton />
             {content.footer.links.map((link) => <a key={link} href="#finale" className="foot-link">{link}</a>)}
             <a href="#finale" className="foot-link text-orange">{content.footer.contact} →</a>

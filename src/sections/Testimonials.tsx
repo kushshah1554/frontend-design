@@ -126,6 +126,7 @@ export default function Testimonials() {
                 className="relative block w-full cursor-pointer text-left font-mono text-[13px] tracking-[.06em] focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-orange"
                 style={{ height: `${frame.h}vh` }}
                 onClick={() => open(i + 1)}
+                data-clip // PlayPill follows the cursor over it
                 aria-label={`${t.play} ${name}`}
               >
                 <span className="picture absolute inset-0 block">
@@ -135,6 +136,7 @@ export default function Testimonials() {
                   <i key={edge} className={`absolute bg-white/60 ${edge.includes("h-px") ? "edge-x" : "edge-y"} ${edge}`} />
                 ))}
                 {CORNERS.map((corner) => <i key={corner} className={`corner absolute size-[5px] bg-white ${corner}`} />)}
+                <span className="play-pill absolute top-1/2 left-1/2 hidden -translate-1/2 pointer-coarse:flex" aria-hidden>{t.pill}</span>
                 <span className="small absolute inset-3 block" aria-hidden>
                   <span className="absolute top-0 left-0 flex items-center gap-2">
                     <i className="rec-dot size-2 rounded-full bg-orange" />{t.camera.rec}

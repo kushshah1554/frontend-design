@@ -39,10 +39,13 @@ export const content = {
     ],
     camera: { rec: "Rec", cam: "Cam", format: "9:16 · 60fps" },
     play: "Play the clip of",
+    pill: "Play",
     close: "Close",
   },
   product: { eyebrow: "New season", title: ["Game", "time."], cta: "Order the pair" },
   finale: { title: ["Played,", "not posed."] },
   footer: { pause: "Pause motion", play: "Play motion", links: ["Privacy", "Terms", "Cookies", "Legal", "Accessibility", "FAQ"], contact: "Get in touch" },
   clock: ["Hero", "On the court", "The tech", "Initials", "Testimonials", "Game time", "Final whistle"],
+  next: "Next section",
+  sound: "Sound",
 } as const;

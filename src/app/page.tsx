@@ -26,9 +26,11 @@ export default async function Home() {
     <SmoothScroll>
       <Intro />
       <Header />
+      <SoundButton />
       <main>
         <Hero />
         <Court />
+        <Scoreboard /> {/* fixed, but here in the Tab order: this is where it is visible */}
         <TechStage />
         <Testimonials />
         <Product />
@@ -36,9 +38,7 @@ export default async function Home() {
       </main>
       <Stage3D />
       <Legs />
-      <SoundButton />
       <PlayPill />
-      <Scoreboard />
     </SmoothScroll>
   );
 }

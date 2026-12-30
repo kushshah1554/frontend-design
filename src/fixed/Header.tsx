@@ -5,6 +5,7 @@ import Logo from "@/components/Logo";
 import { content } from "@/content";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { heroEnter } from "@/lib/intro";
+import { lightWhile } from "@/lib/light";
 import { layer, vh } from "@/lib/scroll-map";
 
 export default function Header() {
@@ -17,24 +18,29 @@ export default function Header() {
     });
     heroEnter.opened.then(enter);
 
+    lightWhile(root.current!, { wash: 0.75, dark: 32, y: 8 });
+
     let hidden = false;
+    const slide = (hide: boolean) => {
+      if (hide === hidden) return;
+      hidden = hide;
+      gsap.to(root.current, { yPercent: hide ? -100 : 0, duration: 0.45, ease: "power2.inOut", overwrite: "auto" });
+    };
     ScrollTrigger.create({
       start: 0,
       end: "max",
-      onUpdate: (self) => {
-        const hide = self.direction === 1 && self.scroll() > vh(10);
-        if (hide === hidden) return;
-        hidden = hide;
-        gsap.to(root.current, { yPercent: hide ? -100 : 0, duration: 0.45, ease: "power2.inOut", overwrite: "auto" });
-      },
+      onUpdate: (self) => slide(self.direction === 1 && self.scroll() > vh(10)),
     });
-    return () => { dead = true; };
+    const el = root.current!;
+    const show = contextSafe!((e: FocusEvent) => { if ((e.target as Element).matches(":focus-visible")) slide(false); }); // reached with the keyboard
+    el.addEventListener("focusin", show);
+    return () => { dead = true; el.removeEventListener("focusin", show); };
   }, { scope: root });
 
   return (
     <header
       ref={root}
-      className="pointer-events-none invisible fixed inset-x-0 top-0 flex items-start justify-between px-[3.33vw] pt-[51px] pb-4 *:pointer-events-auto"
+      className="site-header pointer-events-none invisible fixed inset-x-0 top-0 flex items-start justify-between px-[3.33vw] pt-[51px] pb-4 *:pointer-events-auto"
       style={{ zIndex: layer.header }}
     >
       <a href="#hero" aria-label={content.brand}><Logo className="w-[77px]" /></a>

@@ -32,7 +32,7 @@ export const TECH_AFTER =
 export const LEG_FRAMES = 72;
 
 /** Fixed layers. */
-export const layer = { stage3d: 25, rays: 26, legs: 35, header: 50, scoreboard: 60, intro: 100 } as const;
+export const layer = { stage3d: 25, rays: 26, legs: 35, header: 50, scoreboard: 60, pill: 70, intro: 100 } as const;
 
 export const vh = (n: number) => (innerHeight * n) / 100;
 

@@ -1,6 +1,7 @@
 "use client";
 import { useRef } from "react";
 import Button from "@/components/Button";
+import { lenis } from "@/components/SmoothScroll";
 import Sweep from "@/components/Sweep";
 import { content } from "@/content";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
@@ -87,7 +88,17 @@ export default function Product() {
   }, { scope: section });
 
   return (
-    <section ref={section} id="product" className="pointer-events-none relative" style={box(m)}>
+    <section
+      ref={section}
+      id="product"
+      className="pointer-events-none relative"
+      style={box(m)}
+      // Reached with the keyboard, the button can still be covered by the wash. Go to where it is visible.
+      onFocus={(e) => {
+        if (!e.target.matches(":focus-visible")) return;
+        requestAnimationFrame(() => lenis?.scrollTo(section.current!.offsetTop + vh(m.fall[1]), { duration: 1.2 }));
+      }}
+    >
       <div className="sticky top-0 h-screen overflow-hidden">
         <div className="wash-shafts absolute inset-x-0 top-0 translate-y-full will-change-transform" aria-hidden>
           <div className="shafts h-screen will-change-transform" />
