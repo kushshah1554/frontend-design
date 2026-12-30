@@ -20,7 +20,7 @@ export const map = {
     initials: 320, initialsIntoOpen: 44,
   },
   testimonials: { height: 175, z: 28, stickyTop: -75 },
-  product: { height: 360, overlap: 100, z: 29, wash: 100, pouches: 160 },
+  product: { height: 360, overlap: 100, z: 29, wash: 100, pouches: 160, fall: [75, 190] },
   finale: { height: 188, z: 30, glow: 88, scene: 100 },
 } as const;
 

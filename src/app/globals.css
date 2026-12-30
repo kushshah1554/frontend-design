@@ -164,3 +164,23 @@ body {
 /* ---------- Testimonials ---------- */
 .rec-dot { animation: rec 1.2s steps(1) infinite; }
 @keyframes rec { 50% { opacity: 0; } }
+
+/* ---------- Product: light wash ----------
+   Two sheets with a soft top edge slide up. What is on them slides down by the same distance, so only the edge
+   seems to move. No mask or blur has to be drawn again while scrolling. */
+.wash-light {
+  height: 160vh;
+  mask: linear-gradient(transparent, rgb(0 0 0 / .16) 15vh, rgb(0 0 0 / .5) 30vh, rgb(0 0 0 / .84) 45vh, #000 60vh);
+}
+.wash-shafts {
+  height: 172vh;
+  mask: linear-gradient(transparent, rgb(0 0 0 / .16) 13vh, rgb(0 0 0 / .5) 26vh, rgb(0 0 0 / .84) 39vh, #000 52vh);
+}
+.shafts {                                  /* soft ramps instead of a blur */
+  background: repeating-linear-gradient(68deg,
+    rgb(245 235 205 / .8) 0, rgb(245 235 205 / .7) 1.6%, rgb(245 235 205 / .2) 4%, rgb(245 235 205 / 0) 6%,
+    rgb(245 235 205 / 0) 8%, rgb(245 235 205 / .45) 11%, rgb(245 235 205 / .4) 12.5%, rgb(245 235 205 / 0) 16%,
+    rgb(245 235 205 / 0) 18%, rgb(245 235 205 / .8) 21%);
+}
+.paper { background: linear-gradient(var(--paper) 60%, var(--paper-floor) 88%, #E1D9C4); }
+.pouch-shadow { background: radial-gradient(closest-side, rgb(60 48 24 / .75), rgb(60 48 24 / .35) 45%, transparent); }
