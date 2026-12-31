@@ -2,6 +2,7 @@
 import { useRef } from "react";
 import Button from "@/components/Button";
 import FrameSequence from "@/components/FrameSequence";
+import Mark from "@/components/Mark";
 import Scramble, { type ScrambleHandle } from "@/components/Scramble";
 import Sweep from "@/components/Sweep";
 import { content } from "@/content";
@@ -198,10 +199,10 @@ export default function Hero() {
   return (
     <section
       ref={root}
-      id="hero"
       className="hero-plate relative isolate overflow-clip bg-night"
       style={box(m)}
     >
+      <Mark id="hero" top={0} />
       <FrameSequence ref={backLeg} {...useLegFrames("legs-back")} onReady={() => backReady.current()} className="leg leg-frame" />
 
       <div className="hero-line headline absolute top-[19.2svh] left-(--margin) text-[9.25vw] phone:top-[max(14svh,84px)] phone:right-(--margin) phone:text-[min(19vw,13svh)]">

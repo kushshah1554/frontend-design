@@ -20,6 +20,7 @@ export const map = {
     landFrom: 280, landTo: 315,
     curtainClose: 80, curtainHold: 20, curtainOpen: 80,
     initials: 320, initialsIntoOpen: 44,
+    teamMark: 456, // above the end of the section: the curtain is half open. 420 = fully open
   },
   testimonials: { height: 175, z: 28, stickyTop: -75 },
   product: { calm: { height: 100 }, height: 360, overlap: 100, z: 29, wash: 100, pouches: 160, fall: [75, 190] },

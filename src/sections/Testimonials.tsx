@@ -132,7 +132,6 @@ export default function Testimonials() {
   return (
     <section
       ref={section}
-      id="testimonials"
       // clip-path cuts the fixed background to this section. No transform on it or on .inner, or the background scrolls.
       className="sticky bg-night [clip-path:inset(0)] motion-reduce:relative! motion-reduce:top-0! phone:motion-reduce:h-auto!"
       style={{ ...box(m), ...SIZE }}

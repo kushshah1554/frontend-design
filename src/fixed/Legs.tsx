@@ -47,7 +47,7 @@ export default function Legs() {
       if (!landing || progress === drawn) { drawn = progress; return; }
       drawn = progress;
       // A copy of the hero canvas, because a second set of decoded frames would cost a lot of memory.
-      const c = copy.current!, from = document.querySelector<HTMLCanvasElement>("#hero canvas.leg")!;
+      const c = copy.current!, from = document.querySelector<HTMLCanvasElement>(".hero-plate canvas.leg")!;
       if (c.width !== from.width) { c.width = from.width; c.height = from.height; }
       const ctx = c.getContext("2d")!;
       ctx.clearRect(0, 0, c.width, c.height);

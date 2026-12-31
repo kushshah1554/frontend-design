@@ -235,15 +235,61 @@ body {
   color: var(--cream); background: rgb(17 15 11 / .5); border: 1px solid rgb(255 255 255 / var(--edge, .25));
   backdrop-filter: blur(12px); transition: color .3s, background-color .3s, border-color .3s;
 }
-.widget:has(:focus-visible) { opacity: 1 !important; }  /* the scoreboard is hidden over the hero */
-.widget.on-light { background: rgb(245 239 222 / .6); border-color: rgb(30 26 16 / .25); }
-.site-header.on-light, .widget.on-light { color: var(--ink); }
+.widget:is(.on-light, .on-light *) { background: rgb(245 239 222 / .6); border-color: rgb(30 26 16 / .25); }
+.site-header.on-light, .widget:is(.on-light, .on-light *) { color: var(--ink); }
 .moving .moves { will-change: transform; }   /* set by useMode() while the section is on the screen */
 .sound-bar { transform: scaleY(.18); transform-origin: bottom; animation: wave 1.65s ease-in-out infinite; }
 @keyframes wave { 0%, 80%, 100% { transform: scaleY(.18); } 30%, 50% { transform: none; } }
 .tick { opacity: .25; transition: opacity .25s, background-color .3s; }
 .tick.on { opacity: .85; }
 .low .tick.on { background: var(--orange); opacity: 1; }
+
+/* ---------- Scoreboard: its button and the list of sections ---------- */
+.board:has(:focus-visible) { opacity: 1 !important; }  /* it is hidden over the hero */
+.board-corner { position: absolute; width: 5px; height: 5px; background: currentColor; transition: background-color .25s; }
+.board-tile { position: absolute; top: 11px; right: 11px; width: 36px; height: 39px; color: var(--orange); transition: color .25s; }
+.board-tile::before {
+  content: ""; position: absolute; inset: 0; background: var(--orange);
+  transform: scaleY(0); transform-origin: bottom; transition: transform .4s cubic-bezier(.76, 0, .24, 1);
+}
+.board-tile svg { position: absolute; inset: 0; margin: auto; fill: currentColor; transition: rotate .4s ease; }
+
+.board-list {
+  position: absolute; right: 0; bottom: calc(100% + 12px); display: flex; flex-direction: column; align-items: flex-end; gap: 7px;
+  visibility: hidden; pointer-events: none; transition: visibility 0s .25s;
+}
+.board-row {                                           /* closing: all rows together */
+  position: relative; display: flex; align-items: center; gap: 11px; height: 34px; padding: 0 11px; overflow: hidden;
+  font: 400 13px/1 var(--font-geist-mono); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap;
+  opacity: 0; transform: translateY(8px);
+  transition: opacity .25s ease, transform .25s ease, color .3s, border-color .3s, background-color .3s;
+}
+.board-row span { color: var(--orange); transition: color .3s; }
+.board-row::before {
+  content: ""; position: absolute; inset: -1px; z-index: -1; background: var(--orange);
+  clip-path: polygon(0 100%, 100% 240%, 100% 400%, 0 400%); transition: clip-path .55s cubic-bezier(.76, 0, .24, 1);
+}
+.board-row[aria-current] { border-color: var(--orange); }
+
+.board[data-open] .board-list { visibility: visible; pointer-events: auto; transition: visibility 0s; }
+.board[data-open] .board-row {                         /* opening: from the bottom up */
+  opacity: 1; transform: none; --wait: calc(var(--i) * .04s);
+  transition: opacity .4s ease var(--wait), transform .4s ease var(--wait), color .3s, border-color .3s, background-color .3s;
+}
+.board[data-open] .board-tile, .board-face:focus-visible .board-tile { color: var(--cream); }
+.board[data-open] .board-tile::before, .board-face:focus-visible .board-tile::before { transform: none; }
+.board[data-open] .board-tile svg { rotate: 270deg; }
+.board .board-row:focus-visible { color: var(--cream); border-color: var(--orange); outline: 0; }
+.board-row:focus-visible span { color: var(--cream); }
+.board-row:focus-visible::before { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+@media (hover: hover) {
+  .board-face:hover .board-corner { background: var(--orange); }
+  .board-face:hover .board-tile { color: var(--cream); }
+  .board-face:hover .board-tile::before { transform: none; }
+  .board .board-row:hover { color: var(--cream); border-color: var(--orange); }
+  .board-row:hover span { color: var(--cream); }
+  .board-row:hover::before { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+}
 .play-pill {
   align-items: center; justify-content: center; gap: 5px; width: 55px; height: 21px; border-radius: 99px;
   background: var(--cream); color: var(--ink); font: 500 9px var(--font-geist-mono); letter-spacing: .16em; text-transform: uppercase;
@@ -257,6 +303,7 @@ body {
   .hero-gold, .light-band, .wash-shafts { display: none; }
   .rec-dot, .sound-bar { animation: none; }
   .wash-light { height: 100svh; translate: none; mask: none; }
-  #product { pointer-events: auto; }
+  #team { bottom: 100svh !important; }         /* the initials are the last screen of the tech section */
+  .board *, .board *::before { transition-duration: .01s !important; transition-delay: 0s !important; }
   .horizon { --g: 1; }
 }

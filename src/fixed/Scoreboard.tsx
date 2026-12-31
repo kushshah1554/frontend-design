@@ -1,173 +1,158 @@
 "use client";
-import { useRef } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import Scramble, { type ScrambleHandle } from "@/components/Scramble";
-import { lenis } from "@/components/SmoothScroll";
 import { content } from "@/content";
+import { createFace, HEIGHT, two, WIDTH } from "@/fixed/scoreboard-face";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { clockAt, jumpTo, LAST, SECONDS, sections, topOf } from "@/lib/jump";
 import { lightWhile } from "@/lib/light";
 import { isCalm } from "@/lib/mode";
 import { motion } from "@/lib/motion";
-import { layer, map, STAGE, TECH_AFTER, vh } from "@/lib/scroll-map";
+import { layer, map, vh } from "@/lib/scroll-map";
 
-const NAMES = content.clock;
-const LONGEST = Math.max(...NAMES.map((name) => name.length));
-const SECONDS = 24;
-const two = (n: number) => String(n).padStart(2, "0");
-
-// 5 x 7 dots, one number per row, highest bit = left column
-const DIGITS: Record<string, number[]> = {
-  0: [14, 17, 17, 17, 17, 17, 14], 1: [4, 12, 4, 4, 4, 4, 14],   2: [14, 17, 1, 6, 8, 16, 31],
-  3: [30, 1, 1, 14, 1, 1, 30],     4: [2, 6, 10, 18, 31, 2, 2],  5: [31, 16, 30, 1, 1, 17, 14],
-  6: [14, 16, 16, 30, 17, 17, 14], 7: [31, 1, 2, 4, 8, 8, 8],    8: [14, 17, 17, 14, 17, 17, 14],
-  9: [14, 17, 17, 15, 1, 1, 14],
-};
-const PITCH = 5.2, DOT = 4.2, PAD = 6; // px, PAD = room for the glow
-const WIDTH = 12 * PITCH + 2 * PAD, HEIGHT = 7 * PITCH + 2 * PAD;
-
-/** 70 dots of two digits, then the point between them. 1 = lit */
-const pattern = (text: string) => {
-  const [a, b] = text.replace(".", "");
-  return [a, b].flatMap((d) => DIGITS[d].flatMap((row) => [16, 8, 4, 2, 1].map((bit) => (row & bit ? 1 : 0))))
-    .concat(text.includes(".") ? 1 : 0);
-};
-
-function led(canvas: HTMLCanvasElement) {
-  const ctx = canvas.getContext("2d")!;
-  const sharp = Math.min(2, devicePixelRatio);
-  canvas.width = WIDTH * sharp;
-  canvas.height = HEIGHT * sharp;
-  ctx.scale(sharp, sharp);
-  let from: number[] = Array(71).fill(0), to = from;
-  const fade = { t: 1 };
-  const level = (i: number) => from[i] + (to[i] - from[i]) * fade.t;
-
-  const draw = () => {
-    ctx.clearRect(0, 0, WIDTH, HEIGHT);
-    for (let i = 0; i < 71; i++) {
-      const point = i === 70, digit = Math.floor(i / 35);
-      const x = PAD + (point ? 5.5 : digit * 7 + (i % 5)) * PITCH;
-      const y = PAD + (point ? 6 : Math.floor((i % 35) / 5)) * PITCH;
-      const lit = level(i);
-      if (!point) {
-        ctx.fillStyle = "rgb(210 104 60 / .13)";
-        ctx.fillRect(x, y, DOT, DOT);
-      }
-      if (!lit) continue;
-      ctx.fillStyle = `rgb(226 104 58 / ${lit})`;
-      ctx.shadowColor = `rgb(226 104 58 / ${lit * 0.7})`;
-      ctx.shadowBlur = 5 * sharp;
-      ctx.fillRect(x, y, DOT, DOT);
-      ctx.shadowBlur = 0;
-    }
-  };
-  return (text: string) => {
-    from = from.map((_, i) => level(i));
-    to = pattern(text);
-    fade.t = 0;
-    gsap.to(fade, { t: 1, duration: 0.25, ease: "none", overwrite: true, onUpdate: draw });
-  };
-}
+const LONGEST = Math.max(...sections.map(({ name }) => name.length));
 
 export default function Scoreboard() {
   const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
   const name = useRef<ScrambleHandle>(null);
-  const next = useRef(() => {});
+  const peek = useRef<(i: number | null) => void>(() => {}); // shows another section, null = back to the real one
+  const [open, setOpen] = useState(false);
+
+  const close = useCallback(() => { setOpen(false); peek.current(null); }, []);
 
   useGSAP(() => {
     const el = root.current!;
     const q = gsap.utils.selector(root);
-    const show = led(q("canvas")[0] as HTMLCanvasElement);
-    const ticks = q(".tick"), number = q(".number")[0];
-    const [tech, product, finale] = ["tech", "product", "finale"].map((id) => document.getElementById(id)!);
+    const face = createFace(el, (text) => name.current?.to(text));
+    const rows = q(".board-row");
     lightWhile(el, { wash: 0.5, dark: 24, y: 93 });
-
-    // For every name of the clock: where it starts to show, and where the arrow goes.
-    let starts: number[] = [], goals: number[] = [];
-    const measure = () => {
-      const m = map.tech;
-      const techEnd = tech.offsetTop + tech.offsetHeight;
-      const calm = isCalm(); // then the initials are a normal section at the end of the list
-      const stop = techEnd - vh(TECH_AFTER + STAGE); // the track has stopped
-      const sewn = calm ? techEnd - vh(STAGE) : stop + vh(m.curtainClose + m.curtainHold);
-      starts = [0, vh(100), tech.offsetTop - vh(45), sewn - (calm ? vh(50) : 0), techEnd - vh(50), product.offsetTop, finale.offsetTop - vh(20)];
-      goals = [0, vh(calm ? 100 : map.court.titleLight), tech.offsetTop, sewn + (calm ? 0 : vh(m.curtainOpen)),
-        techEnd, product.offsetTop + (calm ? 0 : vh(map.product.fall[1])), ScrollTrigger.maxScroll(window)];
-    };
 
     // 0.0: four blinks in one second, then it leaves, because the footer needs the space.
     const whistle = gsap.timeline({ paused: true })
       .fromTo(q("canvas"), { opacity: 1 }, { opacity: 0.1, duration: 0.125, ease: "steps(1)", repeat: 7, yoyo: true }, 0)
       .fromTo(q(".flash"), { opacity: 0 }, { opacity: 1, duration: 0.125, ease: "steps(1)", repeat: 7, yoyo: true }, 0)
       .to(q("canvas"), { opacity: 1, duration: 0.001 }, 1)
-      .call(() => { gsap.to(el, { autoAlpha: 0, duration: 0.4, overwrite: true }); }, undefined, 1);
+      .call(() => { close(); gsap.to(el, { autoAlpha: 0, duration: 0.4, overwrite: true }); }, undefined, 1);
 
-    let text = "", lit = -1, section = 0, state = "off";
+    let tops: number[] = [], end = 0;
+    let real = SECONDS, section = -1, state = "off";        // where the page is
+    let peeked: number | null = null, shown = real, from = real; // what the scoreboard shows
+    const mix = { k: 1 };
+
+    const paint = () => {
+      const goal = peeked === null ? real : peeked === LAST ? 0 : clockAt(tops[peeked], end);
+      shown = from + (goal - from) * mix.k;
+      face.clock(shown);
+    };
+    peek.current = (i) => {
+      if (i === peeked) return;
+      peeked = i;
+      from = shown;
+      face.section(i ?? section);
+      gsap.fromTo(mix, { k: 0 }, { k: 1, duration: isCalm() ? 0 : 0.5, ease: "power1.inOut", overwrite: true, onUpdate: paint });
+    };
+
     const update = (self: ScrollTrigger) => {
       const scroll = self.scroll();
-      const left = SECONDS * (1 - self.progress);
-      const now = left >= 5 ? two(Math.ceil(left)) : left.toFixed(1);
-      if (now !== text) show((text = now));
+      real = clockAt(scroll, end);
+      if (peeked === null) paint();
 
-      const count = Math.ceil(left);
-      if (count !== lit) {
-        lit = count;
-        ticks.forEach((tick, i) => tick.classList.toggle("on", i < count));
-      }
-      el.classList.toggle("low", left < 5);
-
-      const at = Math.max(1, starts.findLastIndex((start) => scroll >= start));
+      const at = Math.max(0, tops.findLastIndex((top) => top <= scroll + vh(45)));
       if (at !== section) {
         section = at;
-        name.current?.to(NAMES[at]);
-        number.textContent = `${two(at + 1)} / ${two(NAMES.length)}`;
+        if (peeked === null) face.section(at);
+        rows.forEach((row, i) => { row.ariaCurrent = i === at ? "location" : null; });
       }
       // Near the end it lies over the links of the footer. Clicks go through to them.
-      el.style.pointerEvents = scroll < vh(map.court.visibleFrom) || goals[6] - scroll < vh(8) ? "none" : "auto";
+      const off = scroll < vh(map.court.visibleFrom);
+      el.style.pointerEvents = off || end - scroll < vh(8) ? "none" : "auto";
 
       const was = state;
-      state = scroll < vh(map.court.visibleFrom) ? "off" : now === "0.0" ? "over" : "on";
+      state = off ? "off" : real < 0.05 ? "over" : "on";
       if (state === was) return;
       if (was === "over") whistle.pause(0);
       if (state === "over") {
         gsap.to(el, { autoAlpha: 1, duration: 0.2, overwrite: true });
         whistle.play(motion.paused ? 1 : 0);
-      } else gsap.to(el, { opacity: state === "on" ? 1 : 0, visibility: "visible", duration: 0.4, overwrite: true }); // "off" keeps the arrow in the Tab order
+      } else gsap.to(el, { opacity: state === "on" ? 1 : 0, visibility: "visible", duration: 0.4, overwrite: true }); // "off" keeps it in the Tab order
+      if (off) close();
     };
     ScrollTrigger.create({
-      start: () => vh(map.court.visibleFrom), end: "max",
-      onUpdate: update, onLeaveBack: update,
-      onRefresh: (self) => { measure(); update(self); },
+      start: 0, end: "max", onUpdate: update,
+      onRefresh: (self) => { end = self.end; tops = sections.map((_, i) => topOf(i)); update(self); },
     });
-
-    next.current = () => {
-      const at = starts.findLastIndex((start) => scrollY >= start); // 0 = hero, reached with the keyboard
-      const goal = goals[Math.min(at + 1, NAMES.length - 1)];
-      const screens = Math.abs(goal - scrollY) / vh(100);
-      if (!lenis) scrollTo(0, goal); // reduced motion
-      else lenis.scrollTo(goal, { duration: gsap.utils.clamp(1.2, 4, screens / 1.5), easing: gsap.parseEase("power2.inOut") });
-    };
   }, { scope: root });
 
+  // While the list is open, Escape, a click outside or scrolling by hand closes it.
+  useEffect(() => {
+    if (!open) return;
+    const opened = performance.now();
+    const outside = (e: Event) => { if (!(e.target as Element).closest(".board-face, .board-row")) close(); };
+    const wheel = () => { if (performance.now() - opened > 300) close(); }; // a trackpad may still be rolling
+    const key = (e: KeyboardEvent) => {
+      if (!/^(Escape|Page|Home|End|ArrowUp|ArrowDown)/.test(e.key)) return;
+      close();
+      if (e.key === "Escape") button.current!.focus();
+    };
+    addEventListener("pointerdown", outside);
+    addEventListener("keydown", key);
+    addEventListener("wheel", wheel, { passive: true });
+    addEventListener("touchmove", outside, { passive: true });
+    return () => {
+      removeEventListener("pointerdown", outside);
+      removeEventListener("keydown", key);
+      removeEventListener("wheel", wheel);
+      removeEventListener("touchmove", outside);
+    };
+  }, [open, close]);
+
+  const go = (e: MouseEvent, i: number) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return; // a new tab still works
+    e.preventDefault();
+    e.stopPropagation(); // or Lenis starts its own scroll to the link
+    if (!e.detail) button.current!.focus(); // chosen with the keyboard: the row disappears, the focus must not
+    close();
+    jumpTo(i);
+  };
+
   return (
-    <div ref={root} className="widget pointer-events-none fixed right-[64px] bottom-[27px] h-[82px] w-[288px] opacity-0 phone:right-(--margin) phone:bottom-5 phone:h-14 phone:w-[200px]" style={{ zIndex: layer.scoreboard }}>
-      <i className="flash absolute -inset-px border border-orange opacity-0" />
-      <i className="absolute -top-[3px] -left-[3px] size-[5px] bg-current" />
-      <i className="absolute -right-[3px] -bottom-[3px] size-[5px] bg-current" />
-      <canvas className="absolute top-[7px] left-[9px] phone:top-[3px] phone:left-1" style={{ width: WIDTH, height: HEIGHT }} aria-hidden />
-      <div className="absolute top-[12px] left-[95px] phone:top-5 phone:left-[84px]">
-        <Scramble ref={name} text={NAMES[1]} chars={LONGEST} className="block! text-[13px]/[1.4] phone:text-[10px]/[1.6]" />
-        <p className="number label mt-[3px] text-[13px]/[1.4] opacity-70 phone:hidden">02 / {two(NAMES.length)}</p>
-      </div>
+    <div
+      ref={root} data-open={open || undefined} style={{ zIndex: layer.scoreboard }}
+      className="board pointer-events-none fixed right-[64px] bottom-[27px] h-[82px] w-[288px] opacity-0 phone:right-(--margin) phone:bottom-5 phone:h-14 phone:w-[200px]"
+      onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) close(); }}
+    >
       <button
-        className="absolute top-[11px] right-0 grid h-[39px] w-[48px] phone:hidden cursor-pointer place-items-center border-l border-current/25 focus-visible:outline-2 focus-visible:outline-orange"
-        onClick={() => next.current()}
-        aria-label={content.next}
+        ref={button} type="button" onClick={() => (open ? close() : setOpen(true))}
+        className="board-face widget absolute inset-0 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-orange"
+        aria-expanded={open} aria-controls="board-list" aria-label={content.sections.open}
       >
-        <svg width="9" height="12" viewBox="0 0 9 12" fill="var(--orange)" aria-hidden><path d="M0 0 9 6 0 12Z" /></svg>
+        <i className="flash absolute -inset-px border border-orange opacity-0" />
+        <i className="board-corner -top-[3px] -left-[3px]" />
+        <i className="board-corner -right-[3px] -bottom-[3px]" />
+        <canvas className="absolute top-[7px] left-[9px] phone:top-[3px] phone:left-1" style={{ width: WIDTH, height: HEIGHT }} aria-hidden />
+        <span className="absolute top-[12px] left-[95px] phone:top-5 phone:left-[84px]">
+          <Scramble ref={name} text={sections[0].name} chars={LONGEST} className="block! text-[13px]/[1.4] phone:text-[10px]/[1.6]" />
+          <span className="number label mt-[3px] block text-[13px]/[1.4] opacity-70 phone:hidden">01 / {two(sections.length)}</span>
+        </span>
+        <span className="absolute top-[11px] right-[47px] h-[39px] border-l border-current/25 phone:hidden" />
+        <span className="board-tile phone:hidden"><svg width="9" height="12" viewBox="0 0 9 12" aria-hidden><path d="M0 0 9 6 0 12Z" /></svg></span>
+        <span className="absolute inset-x-[16px] bottom-[11px] flex justify-between phone:hidden" aria-hidden>
+          {Array.from({ length: SECONDS }, (_, i) => <i key={i} className="tick h-[8px] w-px bg-current" />)}
+        </span>
       </button>
-      <div className="absolute inset-x-[16px] bottom-[11px] flex justify-between phone:hidden" aria-hidden>
-        {Array.from({ length: SECONDS }, (_, i) => <i key={i} className="tick h-[8px] w-px bg-current" />)}
-      </div>
+      <nav id="board-list" className="board-list" aria-label={content.sections.list} onPointerLeave={() => peek.current(null)} onBlur={() => peek.current(null)}>
+        {sections.map((s, i) => (
+          <a
+            key={s.id} href={`#${s.id}`} className="board-row widget" style={{ "--i": LAST - i } as CSSProperties}
+            onPointerEnter={(e) => { if (e.pointerType === "mouse") peek.current(i); }}
+            onFocus={(e) => { if (e.target.matches(":focus-visible")) peek.current(i); }}
+            onClick={(e) => go(e, i)}
+          >
+            <span>{two(i + 1)}</span>{s.name}
+          </a>
+        ))}
+      </nav>
     </div>
   );
 }

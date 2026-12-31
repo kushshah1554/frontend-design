@@ -1,6 +1,7 @@
 "use client";
 import { useRef } from "react";
 import LoopVideo from "@/components/LoopVideo";
+import Mark from "@/components/Mark";
 import Sweep from "@/components/Sweep";
 import { content } from "@/content";
 import { gsap, ScrollTrigger, useMode, type SplitText } from "@/lib/gsap";
@@ -144,10 +145,13 @@ export default function TechStage() {
   return (
     <section
       ref={wrapper}
-      id="tech"
       className="relative bg-tech [--track:var(--at)] phone:[--track:var(--at-phone)] motion-reduce:h-auto!"
       style={{ ...box(m), ...places(`${m.trackVw}vw`, `${m.trackVwPhone}vw`), height: FIRST_HEIGHT }}
     >
+      <Mark id="tech" top={0} />
+      <Mark id="team" bottom={`${m.teamMark}svh`} />
+      {/* Here and not in the testimonials: they are sticky, so from below their top would be measured too low. */}
+      <Mark id="testimonials" top="100%" />
       <div className="sticky top-0 h-svh overflow-hidden motion-reduce:static motion-reduce:h-auto">
         <div ref={track} className="moves relative h-full w-(--track) motion-reduce:flex motion-reduce:h-auto motion-reduce:w-full motion-reduce:flex-col motion-reduce:gap-[10svh] motion-reduce:px-(--margin) motion-reduce:py-[14svh]">
           {/* The floor of the hero, very dark, in the same place under the legs as there */}

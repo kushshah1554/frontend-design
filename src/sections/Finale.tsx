@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import Mark from "@/components/Mark";
 import Sweep from "@/components/Sweep";
 import { content } from "@/content";
 import { gsap, ScrollTrigger, useMode } from "@/lib/gsap";
@@ -183,11 +184,11 @@ export default function Finale({ year }: { year: number }) {
   return (
     <section
       ref={root}
-      id="finale"
       className="relative bg-night"
-      // Links to #finale stop at the arena, not at the glow above it.
-      style={{ ...box(m), scrollMarginTop: `${-m.glow}svh` }}
+      style={box(m)}
     >
+      {/* Links to #finale stop at the arena, the scoreboard stops at the glow above it. */}
+      <Mark id="finale" top={0} scrollMarginTop={`${-m.glow}svh`} />
       <div className="horizon">
         {/* Same grain as on the paper above, so no seam shows. It also hides stripes in the gradient. */}
         <div className="absolute inset-0 bg-[url(/media/paper-grain-alpha.webp)] opacity-35 moves" aria-hidden />

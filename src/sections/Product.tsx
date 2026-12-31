@@ -1,6 +1,7 @@
 "use client";
 import { useRef } from "react";
 import Button from "@/components/Button";
+import Mark from "@/components/Mark";
 import { lenis } from "@/components/SmoothScroll";
 import Sweep from "@/components/Sweep";
 import { content } from "@/content";
@@ -97,8 +98,7 @@ export default function Product() {
   return (
     <section
       ref={section}
-      id="product"
-      className="pointer-events-none relative motion-reduce:mt-0! motion-reduce:h-(--calm)!"
+      className="pointer-events-none relative motion-reduce:pointer-events-auto motion-reduce:mt-0! motion-reduce:h-(--calm)!"
       style={box(m)}
       // Reached with the keyboard, the button can still be covered by the wash. Go to where it is visible.
       onFocus={(e) => {
@@ -106,6 +106,7 @@ export default function Product() {
         requestAnimationFrame(() => lenis?.scrollTo(section.current!.offsetTop + vh(m.fall[1]), { duration: 1.2 }));
       }}
     >
+      <Mark id="product" top={0} />
       <div className="sticky top-0 h-svh overflow-hidden">
         <div className="wash-shafts absolute inset-x-0 top-0 translate-y-full moves" aria-hidden>
           <div className="shafts h-svh moves" />

@@ -1,5 +1,6 @@
 "use client";
 import { useRef } from "react";
+import Mark from "@/components/Mark";
 import Sweep from "@/components/Sweep";
 import { content } from "@/content";
 import { gsap, ScrollTrigger, useMode } from "@/lib/gsap";
@@ -80,7 +81,8 @@ export default function Court() {
   }, root);
 
   return (
-    <section ref={root} id="court" className="relative bg-night motion-reduce:h-(--calm)!" style={box(m)}>
+    <section ref={root} className="relative bg-night motion-reduce:h-(--calm)!" style={box(m)}>
+      <Mark id="court" top={`${m.visibleFrom}svh`} />
       <div className="sticky top-0 h-svh overflow-hidden perspective-[1200px]">
         <div
           className="floor absolute bottom-[-8svh] left-[-15vw] h-[26svh] w-[130vw]"

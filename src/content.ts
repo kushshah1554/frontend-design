@@ -48,6 +48,6 @@ export const content = {
   finale: { title: ["Played,", "not posed."] },
   footer: { pause: "Pause motion", play: "Play motion", links: ["Privacy", "Terms", "Cookies", "Legal", "Accessibility", "FAQ"], contact: "Get in touch" },
   clock: ["Hero", "On the court", "The tech", "Initials", "Testimonials", "Game time", "Final whistle"],
-  next: "Next section",
+  sections: { open: "Choose a section", list: "Sections" },
   sound: "Sound",
 } as const;

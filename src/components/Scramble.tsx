@@ -25,7 +25,8 @@ export default function Scramble({ text, chars, className = "", ref }: Props) {
         duration: isCalm() ? 0 : 0.65,
         ease: "none",
         overwrite: true,
-        scrambleText: { text: next, chars: "ABCDEFGHKLMNPRSTUVXYZ0123456789#/[]<>=*-" },
+        // no < or >: they show up as pieces of code
+        scrambleText: { text: next, chars: "ABCDEFGHKLMNPRSTUVXYZ0123456789#/[]‹›=*-" },
       });
     }),
   }));
