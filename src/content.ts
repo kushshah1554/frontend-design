@@ -2,6 +2,7 @@ export const content = {
   brand: "Your Brand",
   cta: "Get a quote",
   skip: "Skip",
+  skipLabel: "Skip intro",
   toContent: "Skip to content",
   hero: {
     line: "Fast-break grip socks",

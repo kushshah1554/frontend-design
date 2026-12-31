@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { MeshSurfaceSampler } from "three/examples/jsm/math/MeshSurfaceSampler.js";
-import { gsap } from "@/lib/gsap";
 import { quality } from "@/lib/quality";
 import { world } from "@/lib/world";
 
@@ -173,13 +172,11 @@ export function makeSock(phone: boolean) {
 
   const object = new THREE.Group();
   object.add(body, ...lights.map(([light]) => light));
-  const shown = { v: 0 };
 
   return {
     object,
-    /** Called when the intro has gone. Also swaps in the real model, if there is one. */
-    async show() {
-      gsap.to(shown, { v: 1, duration: 0.5, ease: "power2.out", onUpdate: () => { world.changed++; } });
+    /** Swaps in the real model, if there is one. */
+    async load() {
       const res = await fetch("/media/sock.glb");
       if (res.status !== 200) return; // 204: not delivered yet
       const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
@@ -216,14 +213,14 @@ export function makeSock(phone: boolean) {
         lerp(y0, y1, travel) - Math.sin(Math.PI * travel) * 0.04 * H + Math.sin(time * 0.9) * 0.008 * H * still,
         0,
       );
-      body.scale.setScalar((lerp(small, big, travel) * H * shown.v) / HEIGHT);
+      body.scale.setScalar((lerp(small, big, travel) * H) / HEIGHT);
 
       const own = (court * 125 + cover * 100 - 32) / 193; // 0 at 132vh, 1 when covered
       const turn = lerp(-0.35, 0.52, THREE.MathUtils.clamp(own, 0, 1)); // about 50 degrees
       const home = 1 - travel;
       body.rotation.set(my * 0.18 * home, lerp(-1.15 + mx * 0.35, turn, travel), lerp(-0.38, 0, travel));
 
-      solid.visible = shown.v > 0 && burst < 0.46;
+      solid.visible = burst < 0.46;
       points.visible = burst > 0;
       if (quality.low) points.geometry.setDrawRange(0, POINTS_LOW); // they are in random order
       grid.visible = burst > 0;

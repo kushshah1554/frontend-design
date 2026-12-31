@@ -15,7 +15,10 @@ export default function Header() {
   useGSAP((_, contextSafe) => {
     let dead = false;
     const enter = contextSafe!(() => {
-      if (!dead) gsap.fromTo(root.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 });
+      if (!dead) gsap.fromTo(root.current, { autoAlpha: 0 }, {
+        autoAlpha: 1, duration: 0.4,
+        onComplete: () => root.current!.classList.add("ready"), // not earlier: a double click on Skip would open the link
+      });
     });
     heroEnter.opened.then(enter);
 
@@ -41,7 +44,7 @@ export default function Header() {
   return (
     <header
       ref={root}
-      className="site-header pointer-events-none invisible fixed inset-x-0 top-0 flex items-start justify-between px-(--margin) pt-[51px] pb-4 phone:pt-5 *:pointer-events-auto"
+      className="site-header pointer-events-none invisible fixed inset-x-0 top-0 flex items-start justify-between px-(--margin) pt-[51px] pb-4 phone:pt-5 [&.ready>*]:pointer-events-auto"
       style={{ zIndex: layer.header }}
     >
       <a href="#hero" aria-label={content.brand}><Logo className="w-[77px]" /></a>

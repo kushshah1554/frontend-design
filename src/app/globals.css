@@ -40,8 +40,9 @@
   --font-hand: var(--font-caveat);
 }
 
-/* The intro locks scrolling, which hides the scrollbar. Keep its room, or the hero shifts on unlock. */
-html { scrollbar-gutter: stable; }
+/* No scrollbar, or the page jumps sideways when the intro unlocks scrolling. */
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
 
 body {
   background: var(--night);

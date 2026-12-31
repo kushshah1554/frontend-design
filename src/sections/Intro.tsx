@@ -11,8 +11,13 @@ import { layer } from "@/lib/scroll-map";
 const COUNT = 4.7;
 const HOLD = 0.15;
 const ZOOM = 1;
+const END = COUNT + HOLD + ZOOM;
 const within = (ms: number, gate: Promise<void>) => Promise.race([gate, new Promise((resolve) => setTimeout(resolve, ms))]);
 const calm = () => motion.paused; // also true with reduced motion
+
+/** Inert, because Tab would focus links under the intro and scroll to them. */
+const covered = (on: boolean) => { document.getElementById("main")!.inert = on; };
+const unlock = () => { covered(false); lenis?.start(); };
 
 /** Black screen with the number cut out of it. */
 function paint(state: { n: number; zoom: number }, family: string, ctx: CanvasRenderingContext2D, W: number, H: number) {
@@ -49,36 +54,39 @@ function paint(state: { n: number; zoom: number }, family: string, ctx: CanvasRe
 
 export default function Intro() {
   const root = useRef<HTMLDivElement>(null);
+  const cover = useRef<HTMLDivElement>(null);
   const film = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const bar = useRef<HTMLSpanElement>(null);
-  const skip = useRef<HTMLButtonElement>(null);
+  const skipButton = useRef<HTMLButtonElement>(null);
   const [done, setDone] = useState(false);
 
   useEffect(() => {
     if (calm()) return;
     ScrollTrigger.clearScrollMemory("manual"); // a reload starts at the top again
+    covered(true);
     // Lenis is created in the effect of a parent, which runs after this one.
     queueMicrotask(() => {
       lenis?.scrollTo(0, { immediate: true, force: true });
       lenis?.stop();
     });
-    return () => lenis?.start();
+    return unlock;
   }, []);
 
   useGSAP((_, contextSafe) => {
     if (calm()) {
-      heroEnter.open();
+      heroEnter.open("full");
       gsap.to(root.current, { opacity: 0, duration: 0.4, onComplete: () => setDone(true) });
       return;
     }
 
-    const c = canvas.current!;
+    const c = canvas.current!, v = film.current!, button = skipButton.current!;
     const ctx = c.getContext("2d")!;
     const family = getComputedStyle(document.documentElement).getPropertyValue("--font-anton"); // real name from next/font
+    const ui = gsap.utils.selector(root)(".intro-ui");
     const state = { n: 0, zoom: 1 };
-    let count: gsap.core.Timeline | undefined;
-    let zooming = false;
+    let main: gsap.core.Timeline | undefined;
+    let leaving = false; // the first ending wins
     let dead = false;
     let painted = "";
 
@@ -95,71 +103,81 @@ export default function Intro() {
       c.style.background = "none";
     };
 
-    const leave = contextSafe!(() => {
-      gsap.ticker.remove(tick);
-      gsap.set([film.current, c, skip.current], { display: "none" });
-      root.current!.style.pointerEvents = "none";
-      heroEnter.open();
-      gsap.delayedCall(0.6, () => lenis?.start());
-      gsap.to(root.current, { opacity: 0, duration: 0.4, delay: 0.3, onComplete: () => setDone(true) });
-    });
-
-    const zoom = contextSafe!((hold: number) => {
-      if (zooming || dead) return;
-      zooming = true;
-      count!.progress(1, true).kill(); // also after a skip: only the last zero has a stroke in the right place
-      const v = film.current!;
-      // Skipped or late: this film cannot reach its last frame in time. The live hero behind it is that frame.
-      if (v.duration - v.currentTime > hold + ZOOM + 0.1) v.style.visibility = "hidden";
-      gsap.timeline({ onComplete: leave })
-        .to(state, { zoom: 26, duration: ZOOM, ease: "expo.in" }, hold)
-        .to([c, skip.current], { opacity: 0, duration: 0.25, ease: "none" }, hold + ZOOM - 0.25);
-    });
-
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && count) zoom(0); };
-    const onSkip = () => zoom(0);
-    const button = skip.current!;
-    addEventListener("keydown", onKey);
-    button.addEventListener("click", onSkip);
-
-    const start = () => {
-      if (dead) return;
-      gsap.ticker.add(tick); // shows 00
-      // Building the 3D scene costs a few long frames. They pass here, not in the middle of the count.
-      within(1000, stageReady.opened).then(run);
-    };
-    const run = contextSafe!(() => {
-      if (dead) return;
-      film.current!.play().catch(() => {}); // no film yet: the hero shows through the digits
-      count = gsap.timeline({
-        onComplete: () => {
-          within(4000, heroReady.opened).then(() => zoom(HOLD));
-        },
-      })
+    // ---------- ending 1: count, hold, zoom ----------
+    const count = contextSafe!(() => {
+      if (leaving) return;
+      v.play().catch(() => {}); // no film yet: the hero shows through the digits
+      const full = main = gsap.timeline()
         .to(state, { n: 100, duration: COUNT, ease: "none" }, 0)
         .fromTo(bar.current, { scaleX: 0 }, { scaleX: 1, duration: COUNT, ease: "none" }, 0)
-        .to(button, { autoAlpha: 1, duration: 0.6 }, 1.6);
+        .to(button, { autoAlpha: 1, duration: 0.4 }, 1)
+        .addPause(COUNT, () => { within(4000, heroReady.opened).then(() => { if (!leaving) full.play(); }); })
+        .call(() => {
+          leaving = true; // from here on, Skip does nothing
+          // Late: this film cannot reach its last frame in time. The live hero behind it is that frame.
+          if (v.duration - v.currentTime > ZOOM + 0.1) v.style.visibility = "hidden";
+        }, undefined, COUNT + HOLD)
+        .to(state, { zoom: 26, duration: ZOOM, ease: "expo.in" }, COUNT + HOLD)
+        .to(cover.current, { autoAlpha: 0, duration: 0.25, ease: "none" }, END - 0.25)
+        .call(() => heroEnter.open("full"), undefined, END - 0.1)
+        .call(unlock, undefined, END)
+        .to(ui, { autoAlpha: 0, duration: 0.35, ease: "none" }, END)
+        .call(end);
     });
+
+    // ---------- ending 2: Skip. No zoom, black and film fade as one layer ----------
+    const dissolve = contextSafe!(() => {
+      if (dead) return;
+      gsap.timeline()
+        .to(cover.current, { autoAlpha: 0, duration: 0.35, ease: "power2.out" }, 0)
+        .call(() => heroEnter.open("skip"), undefined, 0.3)
+        .to(ui, { autoAlpha: 0, duration: 0.35, ease: "none" }, 0.3)
+        .call(unlock, undefined, 0.35)
+        .call(end);
+    });
+    const skip = () => {
+      if (leaving) return;
+      leaving = true;
+      main?.kill(); // the number stops
+      root.current!.style.pointerEvents = "none";
+      within(2000, heroReady.opened).then(dissolve);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") skip(); };
+    addEventListener("keydown", onKey);
+    button.addEventListener("click", skip);
+
+    const stop = () => {
+      dead = leaving = true;
+      gsap.ticker.remove(tick);
+      removeEventListener("keydown", onKey);
+      button.removeEventListener("click", skip);
+      v.pause();
+    };
+    const end = () => { stop(); setDone(true); };
+
+    const start = () => {
+      if (leaving) return;
+      gsap.ticker.add(tick); // shows 00
+      // Building the 3D scene costs a few long frames. They pass here, not in the middle of the count.
+      within(1000, stageReady.opened).then(count);
+    };
     // Anton alone. The list ends with a fallback that rejects at once on systems without Arial.
     document.fonts.load(`100px ${family.split(",")[0]}`).then(start, start);
 
-    return () => {
-      dead = true;
-      gsap.ticker.remove(tick);
-      removeEventListener("keydown", onKey);
-      button.removeEventListener("click", onSkip);
-    };
+    return stop;
   }, { scope: root });
 
   if (done) return null;
   return (
     <div ref={root} id="intro" className="fixed inset-0 motion-reduce:hidden" style={{ zIndex: layer.intro }}>
-      <video ref={film} className="absolute inset-0 size-full object-cover" muted playsInline preload="auto" aria-hidden>
-        <source src="/media/intro.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)" />
-      </video>
-      {/* black until the first paint */}
-      <canvas ref={canvas} className="absolute inset-0 size-full bg-black" aria-hidden />
-      <div className="absolute bottom-[60px] left-[64px] flex items-center font-mono text-[16px] phone:bottom-10 phone:left-(--margin) phone:text-[12px] uppercase tracking-[.16em]">
+      <div ref={cover} className="absolute inset-0" aria-hidden>
+        <video ref={film} className="absolute inset-0 size-full object-cover" muted playsInline preload="auto">
+          <source src="/media/intro.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)" />
+        </video>
+        {/* Black until the first paint, so the film never shows alone */}
+        <canvas ref={canvas} className="absolute inset-0 size-full bg-black" />
+      </div>
+      <div className="intro-ui absolute bottom-[60px] left-[64px] flex items-center font-mono text-[16px] phone:bottom-10 phone:left-(--margin) phone:text-[12px] uppercase tracking-[.16em]">
         <Logo className="mr-3 w-[43px]" />
         {content.brand}
         <span className="ml-6 h-px w-[240px] phone:ml-4 phone:w-[28vw] bg-cream/15">
@@ -167,9 +185,10 @@ export default function Intro() {
         </span>
       </div>
       <button
-        ref={skip}
+        ref={skipButton}
         type="button"
-        className="label invisible absolute right-[64px] top-[48px] h-[52px] w-[150px] phone:top-5 phone:right-(--margin) phone:h-11 phone:w-28 cursor-pointer rounded-full border border-cream/20 text-cream/60 opacity-0"
+        aria-label={content.skipLabel}
+        className="intro-ui label invisible absolute right-[64px] top-[48px] h-[53px] w-[150px] phone:top-5 phone:right-(--margin) cursor-pointer rounded-full border border-white/21 text-white/54 opacity-0 transition-colors duration-250 hover:border-white/73 hover:text-white focus-visible:border-white/73 focus-visible:text-white"
       >
         [ {content.skip} ]
       </button>

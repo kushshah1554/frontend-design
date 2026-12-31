@@ -7,7 +7,7 @@ import Sweep from "@/components/Sweep";
 import { content } from "@/content";
 import { backLeg, useLegFrames } from "@/fixed/Legs";
 import { gsap, ScrollTrigger, useMode } from "@/lib/gsap";
-import { frontLegReady, heroEnter, heroReady } from "@/lib/intro";
+import { frontLegReady, heroEnter, heroReady, stageReady } from "@/lib/intro";
 import { box, map, vh } from "@/lib/scroll-map";
 import { motion } from "@/lib/motion";
 import { world } from "@/lib/world";
@@ -58,7 +58,7 @@ export default function Hero() {
     const plate = new Image();
     plate.src = PLATE;
     const back = new Promise<void>((resolve) => { backReady.current = resolve; });
-    Promise.allSettled([plate.decode(), back, frontLegReady.opened]).then(heroReady.open);
+    Promise.allSettled([plate.decode(), back, frontLegReady.opened, stageReady.opened]).then(() => heroReady.open());
 
     // ---------- headline from margin to margin. Two lines of a fixed size on phones ----------
     const group = q(".hero-line")[0] as HTMLElement;
@@ -76,7 +76,7 @@ export default function Hero() {
     };
 
     if (calm) {
-      gsap.set(q(".late, .hero-body, .hero-buttons > *"), { autoAlpha: 1 });
+      gsap.set(q(".late, .late-hint, .hero-body, .hero-buttons > *"), { autoAlpha: 1 });
       gsap.set(q(".turn")[0], { opacity: 1 });
       return unfit;
     }
@@ -116,13 +116,13 @@ export default function Hero() {
     if (phone) rotating.kill();
     const drift = dust(q("canvas.dust")[0] as HTMLCanvasElement);
 
-    let entered = false, onScreen = true, running = false;
+    drift(0, 0); // it already lies behind the intro
+
+    let shown = false, entered = false, onScreen = true;
     const wake = () => {
-      const run = onScreen && entered && !motion.paused;
-      if (run === running) return;
-      running = run;
-      loops.forEach((l) => l.paused(!run));
-      if (run) gsap.ticker.add(drift);
+      const run = onScreen && !motion.paused;
+      loops.forEach((l) => l.paused(!(run && entered)));
+      if (run && shown) gsap.ticker.add(drift);
       else gsap.ticker.remove(drift);
     };
     const unwatch = motion.on(() => { wake(); scanOff(); });
@@ -167,16 +167,20 @@ export default function Hero() {
     tracker.addEventListener("pointerleave", scanOff);
 
     // ---------- entrance ----------
-    const enter = contextSafe(() => {
+    // Header and sound button fade in at the same moment, in their own files.
+    const enter = contextSafe((exit: "full" | "skip") => {
       if (dead) return;
-      const rise = [{ autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: "power2.out" }] as const;
-      gsap.timeline()
-        .fromTo(q(".hero-line .sweep"), { "--p": 0 }, { "--p": 1, duration: 0.95, ease: "none" }, 0)
-        .fromTo(q(".hero-sub .sweep"), { "--p": 0 }, { "--p": 1, duration: 0.6, ease: "none" }, 0.9)
-        .fromTo(q(".hero-body"), ...rise, 1.6)
-        .fromTo(q(".hero-buttons > *"), rise[0], { ...rise[1], stagger: 0.12 }, 1.8)
-        .call(() => { entered = true; wake(); }, undefined, 2.3)
-        .fromTo(q(".late"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5 }, 2.3);
+      shown = true;
+      wake();
+      const rise = [{ autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0 }] as const;
+      gsap.timeline({ defaults: { duration: 0.45, ease: "power1.out" } })
+        .fromTo(q(".hero-sub .sweep"), { "--p": 0 }, { "--p": 1, duration: 0.65, ease: "none" }, 0.8)
+        .fromTo(q(".hero-line .sweep"), { "--p": 0 }, { "--p": 1, duration: 1, ease: "none" }, exit === "skip" ? 1 : 0)
+        .fromTo(q(".hero-body"), ...rise, 1.65)
+        .fromTo(q(".hero-buttons > *"), rise[0], { ...rise[1], stagger: 0.1 }, 1.7)
+        .call(() => { entered = true; wake(); }, undefined, 2)
+        .fromTo(q(".late"), { autoAlpha: 0 }, { autoAlpha: 1 }, 2)
+        .fromTo(q(".late-hint"), { autoAlpha: 0 }, { autoAlpha: 1 }, 2.3);
     });
     heroEnter.opened.then(enter);
 
@@ -206,7 +210,7 @@ export default function Hero() {
         <div className="hero-gold cap" aria-hidden>{t.line}</div>
       </div>
 
-      <canvas className="dust late invisible motion-reduce:hidden pointer-events-none absolute inset-0 size-full" aria-hidden />
+      <canvas className="dust motion-reduce:hidden pointer-events-none absolute inset-0 size-full" aria-hidden />
       <div
         className="glow phone:hidden motion-reduce:hidden pointer-events-none absolute top-[-22.5vw] left-[-22.5vw] size-[45vw] opacity-[.16] mix-blend-screen"
         style={{ background: "radial-gradient(closest-side, #FFC46B, transparent)" }}
@@ -241,7 +245,7 @@ export default function Hero() {
         ))}
       </div>
 
-      <div className="late invisible absolute bottom-[53px] left-[137px] phone:bottom-8 phone:left-[88px]">
+      <div className="late-hint invisible absolute bottom-[53px] left-[137px] phone:bottom-8 phone:left-[88px]">
         <div className="hint label flex items-center text-[13px]">
           <span className="mr-4 h-6 w-px bg-cream/30" />
           {t.scroll}

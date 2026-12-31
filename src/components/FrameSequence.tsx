@@ -2,7 +2,7 @@
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 
 export type SeqHandle = { draw: (progress: number) => void };
-type Props = { count: number; url: (i: number) => string; className?: string; onReady?: () => void; ref?: Ref<SeqHandle> };
+type Props = { count: number; url: (i: number) => string; className?: string; /** The first frame is drawn. */ onReady?: () => void; ref?: Ref<SeqHandle> };
 
 /** One frame without its transparent border: less memory and less to send to the graphics card. */
 type Frame = { bmp: ImageBitmap; x: number; y: number; width: number; height: number };
@@ -83,9 +83,10 @@ export default function FrameSequence({ count, url, className, onReady, ref }: P
         frames.current[i] = frame;
         last.current = -1;
         draw(want.current);
+        if (i === 0) onReady?.();
       }
     };
-    void Promise.all([worker(), worker(), worker(), worker()]).then(() => { if (!dead) onReady?.(); });
+    for (let n = 0; n < 4; n++) void worker();
     return () => { dead = true; frames.current.forEach((f) => f?.bmp.close()); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [count]);

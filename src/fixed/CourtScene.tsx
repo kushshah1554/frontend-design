@@ -31,6 +31,7 @@ function Scene() {
       await breathe();
       if (dead) return;
       const sock = makeSock(phone);
+      void sock.load(); // now, so that the sock is finished behind the intro
       await breathe();
       if (dead) return;
       const cards = makeCards(phone, calm, () => { gl.compile(cards.object, camera, scene); }); // or it compiles while scrolling
@@ -79,7 +80,6 @@ function Scene() {
       await heroEnter.opened;
       if (dead) return;
       cards.load();
-      await sock.show();
     };
     build();
     return () => { dead = true; stop(); };
