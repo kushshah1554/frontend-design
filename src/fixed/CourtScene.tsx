@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import type { PerspectiveCamera } from "three";
 import { Canvas, useThree } from "@react-three/fiber";
 import { makeCards } from "@/fixed/cards";
 import { makeSock } from "@/fixed/sock";
@@ -36,7 +37,7 @@ function Scene() {
       void sock.load(); // now, so that the sock is finished behind the intro
       await breathe();
       if (dead) return;
-      const cards = makeCards(phone, calm, () => { gl.compile(cards.object, camera, scene); }); // or it compiles while scrolling
+      const cards = makeCards(phone, calm, camera as PerspectiveCamera, () => { gl.compile(cards.object, camera, scene); }); // or it compiles while scrolling
       scene.add(sock.object, cards.object);
       await gl.compileAsync(scene, camera);
       if (dead) return;
@@ -65,7 +66,7 @@ function Scene() {
         if (run) {
           if (quality.low && get().viewport.dpr > 1) get().setDpr(1);
           const { size, viewport, advance } = get();
-          const alive = cards.update(H); // a clip is playing
+          const alive = cards.update(size.width / size.height); // a clip is playing
           const scroll = calm ? 150 : scrollY / vh(1); // 150: the whole sock in the middle
           const sliding = sock.update({
             scroll, time: floating, delta: delta / 1000, mouse,
