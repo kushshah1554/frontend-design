@@ -180,16 +180,43 @@ const arenaLeg = () => `
   <path d="M1400,900 C1350,980 1360,1080 1310,1180 C1270,1280 1270,1360 1280,1440 H1790 C1800,1280 1770,1130 1765,1010 C1760,960 1720,960 1700,1000 C1600,1060 1500,1040 1400,900Z" fill="#17140F"/>
   <path d="M1440,1090 L1690,1120 M1420,1170 L1710,1200 M1400,1250 L1730,1280" stroke="#3A342A" stroke-width="18" stroke-linecap="round"/>`;
 
-const rays = (w, h) => blur("rays", 16, times(6, (i) => {
-  const x = w * (0.08 + i * 0.168), half = 34 + (i % 3) * 16;
-  return `<path d="M${w / 2 - 14 + i * 5},-60 h18 L${x + half},${h} h${-half * 2}Z" fill="url(#beam)" fill-opacity="${0.6 + (i % 2) * 0.3}"/>`;
-}));
+// Degrees from straight down (minus = left), strength, reach in px at a height of 1000, how the light fades with distance.
+const LIGHT = [
+  [-82, 0, 110, 1.5], [-72, 0.38, 170, 1.6], [-65, 0.8, 250, 1.8], [-58, 0.95, 350, 2], [-50, 1, 500, 2], [-42, 0.95, 640, 2.1],
+  [-34, 0.93, 660, 2], [-26, 0.78, 520, 1.5], [-18, 0.72, 420, 1.2], [-10, 0.93, 440, 1.2], [-5, 0.84, 510, 1.3],
+  [0, 0.72, 450, 1.3], [4, 0.6, 470, 1.3], [7, 0.36, 430, 1.3], [12, 0.06, 400, 1.3], [18, 0, 400, 1.3],
+];
 
-/** Not a stand-in: the soft wavy edge where the hero ends in black. */
-const heroEdge = (w, h) => blur("edge", 20, `<path fill="#0B0A08" d="M-160,${h * 2} ${times(57, (i) => {
+/** Not a stand-in: a fan of light from a lamp just above the screen. Gold to the left, paler to the right. */
+function rays(w, h, lampX) {
+  seed = 11;
+  const waves = [0.45, 0.8, 1.5, 2.7].map((f) => [f, rnd(0, 7)]); // streaks inside the fan, wide and narrow
+  const px = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const dx = x + 0.5 - lampX, dy = y + 8, r = Math.hypot(dx, dy);
+    const deg = (Math.atan2(dx, dy) * 180) / Math.PI;
+    const i = LIGHT.findIndex(([d]) => d > deg);
+    let beam = 0;
+    if (i > 0) {
+      const t = ease(ramp(deg, LIGHT[i - 1][0], LIGHT[i][0]));
+      const [, power, reach, fade] = LIGHT[i].map((v, k) => LIGHT[i - 1][k] * (1 - t) + v * t);
+      const streaks = waves.reduce((sum, [f, at]) => sum + Math.sin(deg * f + at) / (1 + f), 0);
+      beam = power * Math.exp(-((r / reach) ** fade)) * (1 + 0.22 * ramp(r, 20, 250) * (1 - 0.75 * ramp(r, 300, 800)) * streaks);
+    }
+    const haze = 0.1 * Math.exp(-(((dx + 250) / 350) ** 2) - ((dy - 430) / 300) ** 2);
+    const gold = ramp(r, 60, 380) * (1 - 0.35 * ramp(deg, -30, -8));
+    const edge = ramp(x, 0, 120) * ramp(w - x, 0, 60) * ramp(h - y, 0, 220); // dark before the picture ends
+    // The bit of noise hides the steps in the darkest part.
+    px.set([255, 236 - 42 * gold, 182 - 98 * gold, 255 * Math.min(1, (0.78 * beam + haze) * edge) + rnd(-0.5, 0.5)], (y * w + x) * 4);
+  }
+  return sharp(px, { raw: { width: w, height: h, channels: 4 } });
+}
+
+/** Not a stand-in: the soft wavy edge where the hero ends in black. sRGB, or the blur turns that black into grey. */
+const heroEdge = (w, h) => `<g color-interpolation-filters="sRGB">${blur("edge", 20, `<path fill="#0B0A08" d="M-160,${h * 2} ${times(57, (i) => {
   const x = -160 + i * 40;
   return `L${x},${(h * (0.52 + 0.13 * Math.sin(x / 173) + 0.09 * Math.sin(x / 71 + 1) + 0.05 * Math.sin(x / 37 + 2))).toFixed(1)} `;
-})} V${h * 2}Z"/>`);
+})} V${h * 2}Z"/>`)}</g>`;
 
 /** Every pixel is averaged with its neighbours across the borders, so the tile has no seam. */
 function paperGrain(n) {
@@ -221,7 +248,7 @@ const images = [
   pic("arena.webp", 2560, 1440, arena),
   pic("arena-lit.webp", 2560, 1440, arena),
   pic("arena-leg.webp", 2560, 1440, arenaLeg),
-  pic("rays.webp", 1600, 1000, rays),
+  ["rays.webp", 1200, 1000, () => rays(1200, 1000, 920)],
   ["hero-edge.webp", 1920, 200, () => svg(1920, 200, heroEdge(1920, 200), BLEED)],
   ["paper-grain.webp", 512, 512, () => paperGrain(512)], // no name on it: the tile repeats, so the text would too
 ];

@@ -9,7 +9,7 @@ export const map = {
   court: {
     height: 425, overlap: 100, z: 10, visibleFrom: 100, coverFrom: 225, coverTo: 325,
     // from, to
-    floor: [25, 60], rays: [40, 130], title: [90, 240],
+    floor: [25, 60], floorRise: [0, 175], shade: [60, 112], rays: [40, 130], title: [90, 240],
     calm: { height: 300, showFrom: 95, coverTo: 200 }, // reduced motion: one picture that holds still
     cards: [110, 132], // the sock has its own numbers in sock-path.ts, the jump in leg-frames.ts
   },

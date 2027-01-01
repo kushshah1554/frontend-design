@@ -52,8 +52,10 @@ export default function Court() {
     over(world, m.cards, { grow: 0 }, { grow: 1 });
 
     over(".floor", m.floor, { scale: 0.2 }, { scale: 1, immediateRender: true });
+    over(".floor", m.floorRise, { y: () => vh(12) }, { y: () => vh(-2.6), immediateRender: true });
+    over(".shade", m.shade, { scaleY: 1 }, { scaleY: 0, immediateRender: true }); // gone before it can cover the lamp
     over(".rays", m.rays, { opacity: 0.25 }, { opacity: 1, immediateRender: true });
-    over([".rays", raysFront], [0, m.coverTo], { x: () => innerWidth * 0.78 }, { x: () => innerWidth * 0.67, immediateRender: true });
+    over([".rays", raysFront], [0, m.coverTo], { x: () => innerWidth * 0.838 }, { x: () => innerWidth * 0.652, immediateRender: true });
     // The front copy lies over the hero too, so it stays dark until the hero is nearly gone.
     over(raysFront, [85, m.rays[1]], { opacity: 0 }, { opacity: 0.35, immediateRender: true });
 
@@ -74,18 +76,24 @@ export default function Court() {
       <Mark id="court" top={`${m.visibleFrom}svh`} />
       <div className="sticky top-0 h-svh overflow-hidden perspective-[1200px]">
         <div
-          className="floor absolute bottom-[-8svh] left-[-15vw] h-[26svh] w-[130vw]"
-          style={{ background: "radial-gradient(closest-side, #9A8C5C, transparent)" }}
+          className="floor moves absolute bottom-[-8.5svh] left-[-4vw] h-[17svh] w-[104vw]"
+          style={{ background: "radial-gradient(closest-side, #A29565, rgb(162 149 101 / .5) 42%, rgb(162 149 101 / .22) 67%, rgb(162 149 101 / .05) 90%, transparent)" }}
           aria-hidden
         />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/media/rays.webp" alt="" className="rays absolute top-0 left-[-25vw] h-svh w-[50vw] max-w-none" />
+        <img src="/media/rays.webp" alt="" className="rays absolute top-0 left-[-92svh] h-svh w-[120svh] max-w-none" />
         <h2 className="court-title headline cap absolute inset-x-0 top-0 text-center text-[5.95vw] opacity-45 phone:text-[min(11vw,12svh)]">
           <Sweep to="cream" className="[--p:1]!">{content.court[0]}</Sweep>
           <br />
           <Sweep to="cream" className="[--p:1]!">{content.court[1]}</Sweep>
         </h2>
       </div>
+      {/* The black of the hero runs out softly over the light instead of ending in a straight cut. */}
+      <div
+        className="shade moves pointer-events-none absolute inset-x-0 top-[100svh] h-[35svh] origin-top motion-reduce:h-[12svh]"
+        style={{ background: "linear-gradient(var(--night), rgb(11 10 8 / .74) 25%, rgb(11 10 8 / .36) 55%, rgb(11 10 8 / .09) 82%, transparent)" }}
+        aria-hidden
+      />
     </section>
   );
 }
