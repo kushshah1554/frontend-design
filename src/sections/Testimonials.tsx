@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import LoopVideo from "@/components/LoopVideo";
 import { lenis } from "@/components/SmoothScroll";
 import Sweep from "@/components/Sweep";
@@ -22,13 +22,57 @@ const QUOTES = [{ x: 45.8, y: 64.8 }, { x: 45.8, y: 115 }];
 
 const CORNERS = ["-top-[3px] -left-[3px]", "-top-[3px] -right-[3px]", "-bottom-[3px] -left-[3px]", "-right-[3px] -bottom-[3px]"];
 const EDGES = [
-  "inset-x-0 top-0 h-px origin-left", "inset-y-0 right-0 w-px origin-top",
-  "inset-x-0 bottom-0 h-px origin-right", "inset-y-0 left-0 w-px origin-bottom",
+  "inset-x-0 top-0 h-px", "inset-y-0 right-0 w-px",
+  "inset-x-0 bottom-0 h-px", "inset-y-0 left-0 w-px",
 ];
 
 const SIZE = { height: `${m.height}svh`, top: `${m.stickyTop}svh` };
 const place = ({ x, y }: { x: number; y: number }) => ({ left: `${x}vw`, top: `${y}svh` });
 const two = (n: number) => String(Math.floor(n)).padStart(2, "0");
+
+/** The full clip in the dialog, with sound. Its time changes four times a second, so only this part renders again. */
+function Player({ clip }: { clip: number }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [time, setTime] = useState({ now: 0, all: 0 });
+  const [paused, setPaused] = useState(false);
+  const [caption, setCaption] = useState("");
+  const { name, role } = t.items[clip - 1];
+  const tick = () => setTime({ now: video.current!.currentTime, all: video.current!.duration || 0 });
+  const clock = (s: number) => `${two(s / 60)}:${two(s % 60)}`;
+  const toggle = () => {
+    const v = video.current!;
+    if (v.paused) v.play().catch(() => {}); // no file: the poster stays
+    else v.pause();
+  };
+
+  useEffect(() => {
+    const track = video.current!.textTracks[0];
+    track.mode = "hidden"; // loaded, but drawn below: the browser would draw it under the fade
+    const show = () => setCaption((track.activeCues?.[0] as VTTCue | undefined)?.text ?? "");
+    track.addEventListener("cuechange", show);
+    return () => track.removeEventListener("cuechange", show);
+  }, []);
+
+  return (
+    <>
+      <p className="label absolute bottom-full left-1/2 w-max max-w-[calc(100vw-40px)] min-w-full -translate-x-1/2 mb-[min(2svh,20px)] flex items-end justify-between gap-4 phone:text-[11px]">
+        <span>{name}<span className="text-cream/50 phone:hidden"> — {role}</span></span>
+        <span className="shrink-0 text-orange">{clock(time.now)} / {clock(time.all)}</span>
+      </p>
+      <button className="relative block cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange" aria-label={paused ? t.play : t.pause} onClick={toggle}>
+        <video
+          ref={video} src={`/media/talk/${clip}.mp4`} poster={`/media/talk/${clip}.webp`}
+          className="aspect-9/16 h-[min(86svh,(100vw-180px)*16/9)] object-cover phone:h-[min(86svh,(100vw-40px)*16/9)]" autoPlay playsInline
+          onLoadedMetadata={tick} onTimeUpdate={tick} onPlay={() => setPaused(false)} onPause={() => setPaused(true)}
+        >
+          <track kind="captions" src={`/media/talk/${clip}.vtt`} srcLang="en" label="English" />
+        </video>
+        <span className="absolute inset-x-0 bottom-0 min-h-[13%] bg-linear-to-t from-black/75 to-transparent px-6 pt-[60px] pb-[26px] text-center font-sans text-[20px]/[1.3] text-balance phone:px-4 phone:pb-4 phone:text-[16px]">{caption}</span>
+        {paused && <span className="play-pill absolute top-1/2 left-1/2 flex -translate-1/2" aria-hidden>{t.pill}</span>}
+      </button>
+    </>
+  );
+}
 
 export default function Testimonials() {
   const section = useRef<HTMLElement>(null);
@@ -98,16 +142,6 @@ export default function Testimonials() {
       const tl = arrive(part, y).fromTo(line, { "--p": 0 }, { "--p": 1, duration: 0.9, ease: "power1.inOut" });
       if (stop) tl.fromTo(stop, { "--p": 0 }, { "--p": 1, duration: 0.3, ease: "none" });
     });
-    FRAMES.forEach(({ y }, i) => {
-      const part = q(".talk-frame")[i], f = gsap.utils.selector(part);
-      arrive(part, y)
-        .fromTo(f(".corner"), { opacity: 0 }, { opacity: 1, duration: 0.15 })
-        .fromTo(f(".edge-x"), { scaleX: 0 }, { scaleX: 1, duration: 0.4, ease: "power1.inOut" })
-        .fromTo(f(".edge-y"), { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: "power1.inOut" }, "<")
-        .fromTo(f(".picture"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.15 })
-        .fromTo(f(".picture"), { clipPath: "inset(50% 0 0 0)" }, { clipPath: "inset(0% 0 0 0)", duration: 0.9, ease: "snap" }, "<")
-        .fromTo(f(".small"), { opacity: 0 }, { opacity: 1, duration: 0.4 });
-    });
     QUOTES.forEach(({ y }, i) => {
       const part = q(".talk-quote")[i], f = gsap.utils.selector(part);
       arrive(part, y)
@@ -157,17 +191,17 @@ export default function Testimonials() {
                 style={{ height: `${frame.h}svh` }}
                 onClick={() => open(i + 1)}
                 data-clip // PlayPill follows the cursor over it
-                aria-label={`${t.play} ${name}`}
+                aria-label={`${t.playClip} ${name}`}
               >
-                <span className="picture absolute inset-0 block">
+                <span className="absolute inset-0 block">
                   <LoopVideo name={`talk/${i + 1}`} className="size-full object-cover" />
                 </span>
                 {EDGES.map((edge) => (
-                  <i key={edge} className={`absolute bg-white/60 ${edge.includes("h-px") ? "edge-x" : "edge-y"} ${edge}`} />
+                  <i key={edge} className={`absolute bg-white/60 ${edge}`} />
                 ))}
-                {CORNERS.map((corner) => <i key={corner} className={`corner absolute size-[5px] bg-white ${corner}`} />)}
+                {CORNERS.map((corner) => <i key={corner} className={`absolute size-[5px] bg-white ${corner}`} />)}
                 <span className="play-pill absolute top-1/2 left-1/2 hidden -translate-1/2 pointer-coarse:flex" aria-hidden>{t.pill}</span>
-                <span className="small absolute inset-3 block *:bg-black/65 *:px-1.5" aria-hidden>
+                <span className="absolute inset-3 block *:bg-black/65 *:px-1.5" aria-hidden>
                   <span className="absolute top-0 left-0 flex items-center gap-2">
                     <i className="rec-dot size-2 rounded-full bg-orange" />{t.camera.rec}
                   </span>
@@ -176,7 +210,7 @@ export default function Testimonials() {
                   <span className="absolute right-0 bottom-0">{t.camera.format}</span>
                 </span>
               </button>
-              <figcaption className="small label mt-4 leading-[1.7]">
+              <figcaption className="label mt-4 leading-[1.7]">
                 {name}<br /><span className="text-cream/60">{role}</span>
               </figcaption>
             </figure>
@@ -199,19 +233,17 @@ export default function Testimonials() {
 
       <dialog
         ref={dialog}
-        className="m-auto bg-transparent text-cream backdrop:bg-black/85"
+        className="m-auto max-h-none max-w-none overflow-visible bg-transparent text-cream backdrop:bg-black/88 backdrop:backdrop-blur-[14px]"
         aria-label={clip ? t.items[clip - 1].name : undefined}
         onClose={() => { setClip(0); lenis?.start(); }}
       >
-        <button className="label mb-3 ml-auto block cursor-pointer p-2 hover:text-orange" onClick={() => dialog.current!.close()}>
-          {t.close} ×
+        {clip > 0 && <Player clip={clip} />}
+        <button
+          className="absolute -top-2 left-[calc(100%+22px)] grid size-[47px] cursor-pointer place-items-center rounded-full border border-cream/25 bg-black/50 text-[22px] leading-none transition-colors hover:border-orange hover:text-orange focus-visible:outline-2 focus-visible:outline-orange phone:top-3 phone:right-3 phone:left-auto"
+          aria-label={t.close} onClick={() => dialog.current!.close()}
+        >
+          ×
         </button>
-        {clip > 0 && (
-          <video
-            src={`/media/talk/${clip}.mp4`} poster={`/media/talk/${clip}.webp`}
-            className="aspect-9/16 h-[80svh] border border-white/60 object-cover" controls autoPlay playsInline
-          />
-        )}
       </dialog>
     </section>
   );

@@ -21,6 +21,7 @@ export default function LoopVideo({ name, className }: Props) {
       v.poster = `/media/${name}.webp`;
       v.preload = "auto";
       v.src = `/media/${name}.mp4`;
+      sync(); // after a jump the clip is already on screen, and the new src has cancelled its play()
     }, { [margin]: "150%" });
     let onScreen = false;
     const sync = () => {
