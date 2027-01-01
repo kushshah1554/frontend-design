@@ -12,10 +12,15 @@ const KEYS = [
   [48.5, 87.0, 50.5, 28.5, -0.15, -0.07, 0.04],
   [55.5, 81.0, 44.5, 32.0, -0.07, -0.03, 0],
   [62, 75.0, 42.5, 35.0, -0.03, 0, -0.04],
-  [70, 66.0, 43.0, 38.5, 0, 0, -0.07],
-  [82, 56.5, 47.0, 43.0, 0, 0, -0.10],
-  [92, 51.7, 51.5, 46.0, 0, 0, -0.12],
-  [103, 49.2, 55.3, 48.0, 0, 0, -0.12],
+  [70, 66.0, 43.0, 38.5, 0, 0, -0.12],
+  [82, 56.5, 47.0, 43.0, 0, 0, -0.18],
+  [92, 51.7, 51.5, 45.0, 0, 0, -0.23],
+  [103, 49.2, 55.6, 45.5, 0, 0, -0.27],
+  [132, 49.2, 55.7, 45.5, 0, 0, -0.27],
+  [170, 49.2, 55.4, 47.8, 0.40, 0, -0.27],
+  [212, 49.2, 54.5, 49.0, 0.78, 0, -0.27],
+  [232, 49.2, 54.5, 49.0, 0.92, 0, -0.27],
+  [330, 49.2, 54.5, 49.0, 1.50, 0, -0.27],
 ];
 
 // smooth curve through all rows, no corner at the rows
@@ -38,5 +43,7 @@ const smooth = (from: number, to: number, x: number) => {
 };
 // 0 = whole sock, 1 = cloud. Breaks at 18 to 50vh, closes again at 109 to 132vh.
 export const burstAt = (scroll: number) => smooth(18, 50, scroll) * (1 - smooth(109, 132, scroll));
-// bright in the box, dark just before it breaks, normal on the court
-export const lightAt = (scroll: number) => 1.25 - 0.7 * smooth(12, 21, scroll) + 0.45 * smooth(60, 109, scroll);
+// the light on the big sock: dark just before it breaks, normal on the court
+export const lightAt = (scroll: number) => 1 - 0.2 * smooth(12, 21, scroll) + 0.2 * smooth(60, 109, scroll);
+// 1 = soft light in the tracker box, 0 = the lights of the scene
+export const boxAt = (scroll: number) => 1 - smooth(11, 20, scroll);

@@ -29,7 +29,7 @@ export function makeCards(phone: boolean, calm: boolean, main: THREE.Perspective
   const lens = { value: new THREE.Matrix4() };
   // The back side shows the mirrored picture. Clips repeat after eight cards.
   const cards = Array.from({ length: COUNT }, (_, i) => {
-    const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, color: 0 });
+    const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, color: 0, toneMapped: false }); // the tone mapping is for the sock
     material.onBeforeCompile = (shader) => {
       shader.uniforms.lens = lens;
       shader.vertexShader = "uniform mat4 lens;\n" + shader.vertexShader.replace("#include <project_vertex>",
@@ -57,6 +57,11 @@ export function makeCards(phone: boolean, calm: boolean, main: THREE.Perspective
     waiting.push(texture);
     prepare();
     world.changed++;
+  };
+  const film = (clip: number, v: HTMLVideoElement) => {
+    const texture = new THREE.VideoTexture(v);
+    texture.needsUpdate = true; // sends the first picture now. Three waits until the video plays, and the card would be black
+    show(clip, texture);
   };
   const textures = () => cards.flatMap(({ material }) => material.map ?? []);
 
@@ -102,7 +107,7 @@ export function makeCards(phone: boolean, calm: boolean, main: THREE.Perspective
         v.addEventListener("loadeddata", () => {
           if (still(clip)) return;
           live = true;
-          show(clip, new THREE.VideoTexture(v));
+          film(clip, v);
         }, { once: true });
         v.src = `${url}.mp4`;
         videos.set(clip, v);
@@ -112,6 +117,10 @@ export function makeCards(phone: boolean, calm: boolean, main: THREE.Perspective
     /** Takes the pictures off the graphics card. */
     free() {
       textures().forEach((texture) => texture.dispose());
+      // A video texture never updates again after dispose(), so those clips need a new one.
+      videos.forEach((v, clip) => {
+        if (cards.find((card) => card.clip === clip)!.material.map instanceof THREE.VideoTexture) film(clip, v);
+      });
       waiting.splice(0, Infinity, ...textures());
     },
     /** Sends one picture to the graphics card. Called on every tick, so they never arrive all at once. */
