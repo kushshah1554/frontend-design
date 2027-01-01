@@ -43,6 +43,8 @@ next-env.d.ts
 # build prompts and reference material
 /prompts/
 /reference/
+/photos/
+/videos/
 /sock-site-prompt-kit/
 /sock-site-all-prompts.md
 /MISSING.md
