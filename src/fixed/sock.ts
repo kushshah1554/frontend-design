@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { MeshSurfaceSampler } from "three/examples/jsm/math/MeshSurfaceSampler.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { LOGO } from "@/components/Logo";
 import { quality } from "@/lib/quality";
 import { boxAt, burstAt, lightAt, sockAt } from "@/lib/sock-path";
 import { world } from "@/lib/world";
@@ -52,10 +53,7 @@ const MAIN = /* glsl */ `
 let model: Promise<THREE.Mesh> | null = null;
 export const loadSock = () => (model ??= new GLTFLoader().loadAsync("/media/sock.glb").then((file) => file.scene.getObjectByName("Sock") as THREE.Mesh));
 
-/** The logo on the cuff, as an SVG path in a box of 120 x 48. */
-const LOGO = "M10 40 Q28 -16 46 40 Q59 2 72 40 Q81 18 90 40 M106 31 v9";
-
-/** Black on transparent. */
+/** The logo on the cuff, black on transparent. */
 function logoTexture() {
   const c = document.createElement("canvas"), ctx = c.getContext("2d")!;
   c.width = 512;
