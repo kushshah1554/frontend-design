@@ -3,6 +3,7 @@ import { createRef, useRef } from "react";
 import FrameSequence, { type SeqHandle } from "@/components/FrameSequence";
 import { gsap, ScrollTrigger, useMode } from "@/lib/gsap";
 import { frontLegReady } from "@/lib/intro";
+import { legFrameAt } from "@/lib/leg-frames";
 import { useScreen } from "@/lib/mode";
 import { layer, LEG_FRAMES, map, vh } from "@/lib/scroll-map";
 
@@ -14,7 +15,7 @@ export const useLegFrames = (set: "legs-back" | "legs-front") => {
     url: (i: number) => `/media/${set}${phone ? "-small" : ""}/${String(i).padStart(3, "0")}.webp`,
   };
 };
-const { hero, court, tech } = map;
+const { court, tech } = map;
 
 /** Both legs. This one stands inside the hero, behind its headline. */
 export const backLeg = createRef<SeqHandle>();
@@ -41,7 +42,7 @@ export default function Legs() {
       el.style.visibility = (landing ? scroll > vh(tech.landFrom) && x > -innerWidth : scroll < vh(100)) ? "" : "hidden";
       el.classList.toggle("legs-landing", landing);
 
-      const progress = calm ? 0 : landing ? 1 - part(scroll, tech.landFrom, tech.landTo) : part(scroll, hero.jumpFrom, hero.jumpTo);
+      const progress = calm ? 0 : landing ? 1 - part(scroll, tech.landFrom, tech.landTo) : legFrameAt(scroll / vh(1)) / (LEG_FRAMES.desktop - 1);
       backLeg.current?.draw(progress);
       frontLeg.current?.draw(progress);
       if (!landing || progress === drawn) { drawn = progress; return; }

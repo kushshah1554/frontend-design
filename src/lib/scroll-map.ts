@@ -5,13 +5,13 @@ import type { CSSProperties } from "react";
 export const STAGE = 100; // height of a sticky stage
 
 export const map = {
-  hero: { height: 100, z: 20, edge: 12, hintGone: 25, jumpFrom: 34, jumpTo: 72 },
+  hero: { height: 100, z: 20, edge: 12, hintGone: 25 },
   court: {
     height: 425, overlap: 100, z: 10, visibleFrom: 100, coverFrom: 225, coverTo: 325,
     // from, to
-    floor: [25, 60], rays: [40, 130], title: [90, 240], titleLight: 135,
+    floor: [25, 60], rays: [40, 130], title: [90, 240],
     calm: { height: 300, showFrom: 95, coverTo: 200 }, // reduced motion: one picture that holds still
-    dim: [25, 34], burst: [34, 61], travel: [39, 100], reform: [109, 132], cards: [110, 132],
+    cards: [110, 132], // the sock has its own numbers in sock-path.ts, the jump in leg-frames.ts
   },
   // The height of tech is travel + 600vh. TechStage sets it from the real track width.
   tech: {

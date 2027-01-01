@@ -8,6 +8,8 @@ import { heroEnter, stageReady } from "@/lib/intro";
 import { useScreen } from "@/lib/mode";
 import { motion } from "@/lib/motion";
 import { quality } from "@/lib/quality";
+import { vh } from "@/lib/scroll-map";
+import { burstAt } from "@/lib/sock-path";
 import { world } from "@/lib/world";
 
 const FOV = 18, DISTANCE = 20;
@@ -48,6 +50,14 @@ function Scene() {
 
       // GSAP renders the scene, so the 3D picture and the page move in the same frame.
       let running = false, freed = false, drawn = "";
+      // The canvas lets every click through, so it never sees the mouse itself.
+      let mouse: { x: number; y: number } | null = null;
+      const move = (e: PointerEvent) => { if (e.pointerType === "mouse") mouse = { x: e.clientX, y: e.clientY }; };
+      const leave = () => { mouse = null; };
+      if (!calm) {
+        addEventListener("pointermove", move, { passive: true });
+        document.documentElement.addEventListener("pointerleave", leave);
+      }
       let floating = 0; // seconds, stands still while motion is paused
       const tick = (t: number, delta: number) => {
         if (!motion.paused) floating += delta / 1000;
@@ -56,11 +66,14 @@ function Scene() {
           if (quality.low && get().viewport.dpr > 1) get().setDpr(1);
           const { size, viewport, advance } = get();
           const alive = cards.update(H); // a clip is playing
-          const floats = world.travel > 0 || world.burst > 0;
-          const now = [...Object.values(world), floats && floating, size.width, size.height, viewport.dpr, quality.low].join();
-          if (alive || now !== drawn) {
+          const scroll = calm ? 150 : scrollY / vh(1); // 150: the whole sock in the middle
+          const sliding = sock.update({
+            scroll, time: floating, delta: delta / 1000, mouse,
+            width: size.width, height: size.height, pixelRatio: viewport.dpr, worldHeight: H,
+          });
+          const now = [...Object.values(world), scroll, burstAt(scroll) > 0 && floating, mouse?.x, mouse?.y, size.width, size.height, viewport.dpr, quality.low].join();
+          if (alive || sliding || now !== drawn) {
             drawn = now;
-            sock.update(floating, H, size.width, size.height, viewport.dpr);
             advance(t);
           }
         } else if (running) cards.pause();
@@ -73,9 +86,12 @@ function Scene() {
       gsap.ticker.add(tick);
       stop = () => {
         gsap.ticker.remove(tick);
+        removeEventListener("pointermove", move);
+        document.documentElement.removeEventListener("pointerleave", leave);
         cards.pause();
         cards.free();
         scene.remove(sock.object, cards.object);
+        sock.dispose();
       };
       await heroEnter.opened;
       if (dead) return;
