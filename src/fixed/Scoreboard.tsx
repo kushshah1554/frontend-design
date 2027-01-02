@@ -4,7 +4,7 @@ import Scramble, { type ScrambleHandle } from "@/components/Scramble";
 import { content } from "@/content";
 import { createFace, HEIGHT, two, WIDTH } from "@/fixed/scoreboard-face";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
-import { clockAt, jumpTo, LAST, SECONDS, sections, topOf } from "@/lib/jump";
+import { clockAt, jumpOnClick, LAST, SECONDS, sections, topOf } from "@/lib/jump";
 import { lightWhile } from "@/lib/light";
 import { isCalm } from "@/lib/mode";
 import { motion } from "@/lib/motion";
@@ -108,12 +108,9 @@ export default function Scoreboard() {
   }, [open, close]);
 
   const go = (e: MouseEvent, i: number) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey) return; // a new tab still works
-    e.preventDefault();
-    e.stopPropagation(); // or Lenis starts its own scroll to the link
+    if (!jumpOnClick(e, i)) return;
     if (!e.detail) button.current!.focus(); // chosen with the keyboard: the row disappears, the focus must not
     close();
-    jumpTo(i);
   };
 
   return (

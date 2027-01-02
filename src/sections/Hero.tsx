@@ -9,6 +9,7 @@ import { content } from "@/content";
 import { backLeg, useLegFrames } from "@/fixed/Legs";
 import { gsap, ScrollTrigger, useMode } from "@/lib/gsap";
 import { frontLegReady, heroEnter, heroReady, stageReady } from "@/lib/intro";
+import { jumpOnClick } from "@/lib/jump";
 import { box, map, vh } from "@/lib/scroll-map";
 import { motion } from "@/lib/motion";
 import { world } from "@/lib/world";
@@ -202,7 +203,7 @@ export default function Hero() {
         </p>
         <div className="hero-buttons absolute top-[68.2svh] left-(--margin) flex gap-5 *:invisible phone:static phone:mt-5 phone:flex-wrap phone:gap-3">
           <Button href="/kit">{content.cta}</Button>
-          <Button href="#tech" variant="ghost">{t.secondCta}</Button>
+          <Button href="#court" variant="ghost" onClick={(e) => jumpOnClick(e, 1)}>{t.secondCta}</Button>
         </div>
       </div>
 

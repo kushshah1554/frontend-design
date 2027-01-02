@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import { lenis } from "@/components/SmoothScroll";
 import { content } from "@/content";
 import { map, vh } from "@/lib/scroll-map";
@@ -21,4 +22,13 @@ export const clockAt = (y: number, end: number) => {
 export const jumpTo = (i: number) => {
   if (lenis) lenis.scrollTo(topOf(i), { duration: 1.6, easing: (t) => 1 - (1 - t) ** 3 });
   else scrollTo(0, topOf(i)); // reduced motion
+};
+
+/** For a link to a section. Returns false when the browser opens it in a new tab instead. */
+export const jumpOnClick = (e: MouseEvent, i: number) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey) return false;
+  e.preventDefault();
+  e.stopPropagation(); // or Lenis starts its own scroll to the link
+  jumpTo(i);
+  return true;
 };

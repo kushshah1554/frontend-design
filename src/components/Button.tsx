@@ -1,7 +1,7 @@
-import type { ElementType } from "react";
+import type { ElementType, MouseEvent } from "react";
 import DoorLink from "@/components/DoorLink";
 
-type Props = { href?: string; onClick?: () => void; variant?: "ghost" | "dark"; large?: boolean; children: string };
+type Props = { href?: string; onClick?: (e: MouseEvent) => void; variant?: "ghost" | "dark"; large?: boolean; children: string };
 
 export default function Button({ href, onClick, variant, large, children }: Props) {
   // "/..." = another page, through the doors. No href: it acts on this page, or sends the form around it
