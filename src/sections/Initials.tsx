@@ -19,8 +19,9 @@ const NEEDLE: Record<string, string> = {
 };
 const ANY = "00400141024203430444"; // zigzag for every other sign
 
-// The thread is drawn in hundredths of the font size. Metrics of Anton in a line of 1.04:
-const CAP_TOP = 6.4, BASELINE = 94.4;
+// The thread is drawn in hundredths of the font size. Anton is too heavy to sew this small, so the sewn letters
+// are Geist Bold, in the middle of the line like the flat ones.
+const SEWN = 108, GAP = -6, CAP_TOP = 12, BASELINE = 88.7;
 const PATH = 1000; // length every needle path counts as. GSAP rounds the dash offset to whole numbers.
 const HALF_STROKE = 9.5; // half the width of a letter stroke
 
@@ -55,26 +56,27 @@ export function Initials() {
             viewBox="0 0 100 104"
           >
             <defs>
-              <pattern id="stitch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(8)">
-                <path d="M0 0H5V5H0Z" fill="#2A241B" />
-                <path d="M2.5 0V5" stroke="#5A4E3A" strokeWidth="1.3" />
+              <pattern id="stitch" width="10" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)">
+                <path d="M0 0H10V40H0Z" fill="#191517" />
+                <path d="M2.5 3V31M7.5 -17V11M7.5 23V51" stroke="#39343A" strokeWidth="1.8" strokeLinecap="round" />
               </pattern>
-              <filter id="rough" x="-20%" y="-20%" width="140%" height="140%">
-                <feTurbulence baseFrequency=".14" numOctaves="2" />
-                <feDisplacementMap in="SourceGraphic" scale="3" xChannelSelector="R" yChannelSelector="G" />
+              {/* Every thread ends a little higher or lower than the next one. sRGB, or the blacks turn green. */}
+              <filter id="rough" x="-20%" y="-20%" width="140%" height="140%" colorInterpolationFilters="sRGB">
+                <feTurbulence baseFrequency=".2 .02" numOctaves="2" />
+                <feDisplacementMap in="SourceGraphic" scale="6" xChannelSelector="R" yChannelSelector="G" />
                 <feDropShadow dx="1.5" dy="-1" stdDeviation="1.2" floodColor="#1E1A10" floodOpacity=".45" />
               </filter>
               {keep.map((k, i) => (
-                <mask key={k} id={`sew-${i}`} maskUnits="userSpaceOnUse" x="-20" y="-20" width="300" height="150">
+                <mask key={k} id={`sew-${i}`} maskUnits="userSpaceOnUse" x="-60" y="-20" width="380" height="150">
                   <path className="needle sew" pathLength={PATH} strokeDasharray={PATH} fill="none" stroke="#fff" strokeWidth="30" strokeLinecap="round" strokeLinejoin="round" />
-                  <path className="sew-rest" d="M-20-20H280V130H-20Z" fill="#fff" />
+                  <path className="sew-rest" d="M-60-20H320V130H-60Z" fill="#fff" />
                 </mask>
               ))}
             </defs>
             {keep.map((k, i) => (
               <g key={k} mask={`url(#sew-${i})`}>
                 <g filter="url(#rough)">
-                  <text className="sewn-letter" y={BASELINE} fontSize="100" fill="url(#stitch)" stroke="url(#stitch)" strokeWidth="4">
+                  <text className="sewn-letter font-sans font-bold tracking-normal" y={BASELINE} fontSize={SEWN} fill="url(#stitch)" stroke="url(#stitch)" strokeWidth="3">
                     {NAME[k].toUpperCase()}
                   </text>
                 </g>
@@ -169,9 +171,11 @@ export function addInitials(tl: gsap.core.Timeline, q: gsap.utils.SelectorFunc, 
   // Sewing: the flat letters fade, then the needle goes through one letter after the other.
   tl.to(keep.map((k) => L[k]), { opacity: 0, duration: part * 0.02 }, at(0.8));
   const sew = (part * 0.1) / keep.length;
+  const sewn = gsap.utils.toArray<SVGTextElement>(q(".sewn-letter")), widths = sewn.map((l) => l.getComputedTextLength());
+  // Wider than the flat letters, around the same middle.
+  const first = ((size[keep[0]] + size[keep[1]]) / em) * 50 - (widths[0] + GAP + widths[1]) / 2;
   keep.forEach((k, i) => {
-    const left = i ? (size[keep[0]] / em) * 100 : 0;
-    const width = (size[k] / em) * 100;
+    const left = i ? first + widths[0] + GAP : first, width = widths[i];
     const inset = Math.min(HALF_STROKE, width / 2);
     const digits = NEEDLE[NAME[k].normalize("NFD")[0].toUpperCase()] ?? ANY;
     const d = "M" + digits.match(/../g)!.map(([x, y]) => [
@@ -181,7 +185,7 @@ export function addInitials(tl: gsap.core.Timeline, q: gsap.utils.SelectorFunc, 
 
     const start = at(0.82) + sew * i;
     const thread = q(`#sew-${i} .needle`), dot = q(".sew-dot")[i];
-    q(".sewn-letter")[i].setAttribute("x", String(left));
+    sewn[i].setAttribute("x", String(left));
     [...thread, ...dot.children].forEach((path) => path.setAttribute("d", d));
     tl.fromTo(thread, { opacity: 0 }, { opacity: 1, duration: 1 }, start) // hides the round end before the start
       .fromTo(thread, { strokeDashoffset: PATH }, { strokeDashoffset: 0, duration: sew }, start)
