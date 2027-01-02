@@ -279,7 +279,7 @@ for (const set of ["legs-back", "legs-front"]) {
   await Promise.all(times0(FRAMES_PHONE, (i) => {
     const big = Math.round((i * (FRAMES - 1)) / (FRAMES_PHONE - 1));
     return make([`${set}-small/${String(i).padStart(3, "0")}.webp`, 800, 1200, () =>
-      sharp(join(OUT, `${set}/${String(big).padStart(3, "0")}.webp`)).extract({ left: 800, top: 0, width: 600, height: 900 }).resize(800, 1200)]);
+      sharp(join(OUT, `${set}/${String(big).padStart(3, "0")}.webp`)).resize(2133, 1200).extract({ left: 1067, top: 0, width: 800, height: 1200 })]);
   }));
 }
 

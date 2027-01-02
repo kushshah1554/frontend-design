@@ -12,6 +12,7 @@ import { frontLegReady, heroEnter, heroReady, stageReady } from "@/lib/intro";
 import { box, map, vh } from "@/lib/scroll-map";
 import { motion } from "@/lib/motion";
 import { world } from "@/lib/world";
+import HeroDust from "./HeroDust";
 import HeroPlate from "./HeroPlate";
 import SockGlow from "./SockGlow";
 import { useLightSweep } from "./useLightSweep";
@@ -22,31 +23,6 @@ const t = content.hero;
 const PLATE = "/media/hero-plate.webp";
 const PLACES = [[42.1, 64.9], [38.8, 50.8], [33.3, 70], [38, 58.5]]; // vw, vh of the dot
 const TURN = 3; // seconds per rotating line
-
-/** About 90 warm specks that drift up and to the left. Returns the function that draws one frame. */
-function dust(canvas: HTMLCanvasElement) {
-  const ctx = canvas.getContext("2d")!;
-  const specks = Array.from({ length: 90 }, () => ({
-    x: Math.random(), y: Math.random(), r: gsap.utils.random(0.5, 1.5), a: gsap.utils.random(0.2, 0.9),
-    vx: gsap.utils.random(4, 14), vy: gsap.utils.random(5, 18), // pixels per second
-  }));
-  return (_time: number, delta: number) => {
-    const W = canvas.clientWidth, H = canvas.clientHeight, ratio = Math.min(devicePixelRatio, 1.5);
-    const w = Math.round(W * ratio), h = Math.round(H * ratio);
-    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = "#FFE3A6";
-    for (const s of specks) {
-      s.x = (s.x - (s.vx * delta) / 1000 / W + 1) % 1;
-      s.y = (s.y - (s.vy * delta) / 1000 / H + 1) % 1;
-      ctx.globalAlpha = s.a;
-      ctx.beginPath();
-      ctx.arc(s.x * W, s.y * H, s.r, 0, 7);
-      ctx.fill();
-    }
-  };
-}
 
 export default function Hero() {
   const root = useRef<HTMLElement>(null);
@@ -117,16 +93,11 @@ export default function Hero() {
     const blink = gsap.fromTo(q(".trk-dot"), { opacity: 1 }, { opacity: 0.15, duration: 0.6, ease: "steps(1)", repeat: -1, yoyo: true });
     const loops = [ball, blink, ...(phone ? [] : [rotating])].map((l) => l.pause());
     if (phone) rotating.kill();
-    const drift = dust(q("canvas.dust")[0] as HTMLCanvasElement);
 
-    drift(0, 0); // it already lies behind the intro
-
-    let shown = false, entered = false, onScreen = true;
+    let entered = false, onScreen = true;
     const wake = () => {
       const run = onScreen && !motion.paused;
       loops.forEach((l) => l.paused(!(run && entered)));
-      if (run && shown) gsap.ticker.add(drift);
-      else gsap.ticker.remove(drift);
     };
     const unwatch = motion.on(() => { wake(); scanOff(); });
     ScrollTrigger.create({
@@ -151,9 +122,10 @@ export default function Hero() {
       worldY(my);
       if (!onScreen || !entered) return;
       // "cover" cuts this much off the top. The legs may only sink that far, or their cut upper end shows.
+      // They rest on whole pixels, or the knit gets blurry.
       const spare = Math.max(0, ((innerWidth * 9) / 16 - innerHeight) / 2);
-      legX(-9 * mx);
-      legY(Math.min(-5.5 * my, spare));
+      legX(Math.round(-9 * mx));
+      legY(Math.round(Math.min(-5.5 * my, Math.floor(spare))));
       coords.textContent = `X ${(66.3 + mx * 2).toFixed(1)}  Y ${(39.7 + my * 2).toFixed(1)}`;
     };
     addEventListener("pointermove", onMove);
@@ -169,8 +141,6 @@ export default function Hero() {
     // Header and sound button fade in at the same moment, in their own files.
     const enter = contextSafe((exit: "full" | "skip") => {
       if (dead) return;
-      shown = true;
-      wake();
       const rise = [{ autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0 }] as const;
       gsap.timeline({ defaults: { duration: 0.45, ease: "power1.out" } })
         .fromTo(q(".hero-sub .sweep"), { "--p": 0 }, { "--p": 1, duration: 0.65, ease: "none" }, 0.8)
@@ -186,7 +156,6 @@ export default function Hero() {
     return () => {
       dead = true;
       unwatch();
-      gsap.ticker.remove(drift);
       unfit();
       removeEventListener("pointermove", onMove);
       tracker.removeEventListener("pointerenter", scanOn);
@@ -214,7 +183,7 @@ export default function Hero() {
         <div className="hero-gold hero-gold-solid cap" aria-hidden>{t.line}</div>
       </div>
 
-      <canvas className="dust motion-reduce:hidden pointer-events-none absolute inset-0 size-full" aria-hidden />
+      <HeroDust />
       <div
         className="edge pointer-events-none absolute inset-x-0 bottom-0"
         style={{ height: `${m.edge}svh`, background: "url(/media/hero-edge.webp) 0 0 / 100% 100%" }}

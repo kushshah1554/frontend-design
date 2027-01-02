@@ -143,15 +143,20 @@ body {
   .btn-large .btn-tile { width: 36px; height: 36px; }
 }
 
-/* ---------- Hero picture: HeroPlate.tsx on large screens, a background on phones ---------- */
-.leg-frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* ---------- Hero picture ---------- */
+.hero-picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.leg-frame {                               /* like "cover", but the part above the screen is really there when the legs move down */
+  --w: max(100vw, 100svh * 16 / 9); --h: calc(var(--w) * 9 / 16);
+  position: absolute; left: calc((100vw - var(--w)) / 2); top: calc((100svh - var(--h)) / 2); width: var(--w); height: var(--h);
+}
 @media (width < 900px) {                   /* the picture is the upper part, the text stands under it */
   :root { --scene: max(38svh, min(48svh, 100svh - 345px)); } /* 345px = room for the text */
-  .hero-plate {
-    background: linear-gradient(transparent calc(var(--scene) * .8), var(--night) var(--scene)),
-      url(/media/hero-plate.webp) 40% 0 / max(100vw, 1.93 * var(--scene)) auto no-repeat;
+  .hero-picture {
+    --w: max(100vw, 1.93 * var(--scene));
+    left: calc((100vw - var(--w)) * .4); width: var(--w); max-width: none; height: auto; aspect-ratio: 16 / 9;
+    mask: linear-gradient(#000 calc(var(--scene) * .8), transparent var(--scene));
   }
-  .leg-frame { height: var(--scene); object-fit: contain; object-position: 75% 0; }
+  .leg-frame { left: 0; top: 0; width: 100%; height: var(--scene); object-fit: contain; object-position: 75% 0; }
   .hero-line > * { width: 100%; white-space: normal !important; }
 }
 

@@ -3,15 +3,16 @@ import { useRef } from "react";
 import { gsap, useMode } from "@/lib/gsap";
 import { createPlateLight } from "./plate-light";
 
-/** The court picture. The <img> is always there. The canvas with the mouse light lies exactly on top of it.
- *  Phones show another crop of the picture, see .hero-plate in globals.css. */
+/** The court picture. The <img> is always there. The canvas with the light lies exactly on top of it.
+ *  Both have the class hero-picture: phones show another crop, see globals.css. */
 export default function HeroPlate({ src }: { src: string }) {
   const image = useRef<HTMLImageElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useMode(({ phone, calm }) => {
     const img = image.current!, view = canvas.current!;
-    if (phone || calm || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    // phones and reduced motion get the same light as a still picture
+    const follow = !phone && !calm && matchMedia("(hover: hover) and (pointer: fine)").matches;
 
     let stop = () => {}, alive = true;
     void img.decode().then(() => {
@@ -20,7 +21,10 @@ export default function HeroPlate({ src }: { src: string }) {
       if (!light) return;                                        // no WebGL: the plain picture stays
 
       let mouse: { x: number; y: number } | null = null;
-      const resize = () => light.resize(view.clientWidth, view.clientHeight, Math.min(devicePixelRatio, 1.5));
+      const resize = () => {
+        light.resize(view.clientWidth, view.clientHeight, Math.min(devicePixelRatio, 1.5));
+        light.update(null, 0);                                   // draws once
+      };
       const move = (e: PointerEvent) => {
         if (e.pointerType !== "mouse") return;
         const box = view.getBoundingClientRect();
@@ -32,14 +36,14 @@ export default function HeroPlate({ src }: { src: string }) {
       const lost = (e: Event) => { e.preventDefault(); view.style.opacity = "0"; gsap.ticker.remove(tick); };
 
       resize();
-      light.update(null, 0);
       view.style.opacity = "1";
       addEventListener("resize", resize);
-      addEventListener("pointermove", move, { passive: true });  // on the window, the text lies above the canvas
       view.addEventListener("webglcontextlost", lost);
-      gsap.ticker.add(tick);
+      if (follow) {
+        addEventListener("pointermove", move, { passive: true });   // on the window, the text lies above the canvas
+        gsap.ticker.add(tick);
+      }
       stop = () => {
-        view.style.opacity = "0";
         removeEventListener("resize", resize);
         removeEventListener("pointermove", move);
         view.removeEventListener("webglcontextlost", lost);
@@ -52,8 +56,8 @@ export default function HeroPlate({ src }: { src: string }) {
   return (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img ref={image} src={src} alt="" className="phone:hidden absolute inset-0 size-full object-cover" />
-      <canvas ref={canvas} aria-hidden className="phone:hidden pointer-events-none absolute inset-0 size-full opacity-0" />
+      <img ref={image} src={src} alt="" className="hero-picture" />
+      <canvas ref={canvas} aria-hidden className="hero-picture pointer-events-none opacity-0" />
     </>
   );
 }

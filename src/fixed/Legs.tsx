@@ -6,6 +6,7 @@ import { frontLegReady } from "@/lib/intro";
 import { legFrameAt } from "@/lib/leg-frames";
 import { useScreen } from "@/lib/mode";
 import { layer, LEG_FRAMES, map, vh } from "@/lib/scroll-map";
+import ShoeFade from "@/sections/ShoeFade";
 import SockGlow from "@/sections/SockGlow";
 
 /** Frames of one leg set for this screen. */
@@ -64,6 +65,7 @@ export default function Legs() {
       <div className="leg-move absolute inset-0">
         <canvas ref={copy} className="leg-back leg-frame hidden [.legs-landing_&]:block" />
         <FrameSequence ref={frontLeg} {...useLegFrames("legs-front")} onReady={frontLegReady.open} className="leg-front leg-frame" />
+        <ShoeFade leg="/media/legs-front/000.webp" />
         <SockGlow leg="/media/legs-front/000.webp" left={63} right={71} top={27} bottom={56} />
       </div>
     </div>

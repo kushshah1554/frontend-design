@@ -1,6 +1,7 @@
-// The court picture with two kinds of light that follow the mouse. Plain WebGL2, no library.
+// The court picture with its light. Plain WebGL2, no library.
 // 1. Trail: a soft patch of light stays where the mouse was moving, and the picture bends a little there.
 // 2. Beam: a wide slanted sunbeam on the wall leans slowly toward the mouse.
+// 3. Always there: brighter wall, soft floor in front of the shoe, film grain.
 const COLS = 160, ROWS = 90;                                     // the trail is a small, soft map
 const RADIUS = 0.132, CORE = 0.025;                              // size of the patch, part of the screen height
 const FADE = 0.9;                                                // seconds until about a third of the light is left
@@ -15,14 +16,37 @@ precision highp float;
 in vec2 uv; out vec4 color;
 uniform sampler2D uPlate, uTrail;
 uniform vec2 uCover;                                             // object-fit: cover
-uniform float uAspect, uBeam;
+uniform float uAspect, uBeam, uPicture;                          // width / height of the screen, of the picture
 void main() {
   vec4 trail = texture(uTrail, uv);
-  vec2 at = uv + trail.xy / vec2(uAspect, 1.);
-  vec3 c = texture(uPlate, (at - .5) * uCover + .5).rgb;
+  vec2 q = (uv + trail.xy / vec2(uAspect, 1.) - .5) * uCover + .5;   // the place in the picture
+  vec3 c = texture(uPlate, q).rgb;
+
+  // the floor in front of the shoe is out of focus, with warm light under the heel
+  float soft = smoothstep(.862, .895, q.y) * smoothstep(.45, .49, q.x) * smoothstep(.79, .755, q.x);
+  if (soft > 0.) {
+    vec3 sum = c;
+    for (int i = 1; i < 25; i++) {
+      float a = float(i) * 2.4;
+      sum += texture(uPlate, q + vec2(cos(a) / uPicture, sin(a)) * sqrt(float(i) / 24.) * .010).rgb;
+    }
+    c = mix(c, sum / 25., soft);
+    vec2 heel = vec2(q.x * uPicture - 1.2985, q.y - .9523);
+    heel = pow(vec2(abs(heel.x), max(0., -heel.y - .16 * heel.x)) / vec2(.136, .036), vec2(4.));
+    c = mix(c, vec3(.764, .564, .261), .65 * exp(-heel.x - heel.y) * soft);
+  }
+
+  // room light: the middle of the wall is brighter, bright places stay as they are
+  float r = (q.x * uPicture - .898 - .28 * (.5 - q.y)) / .445;
+  c *= 1. + .60 * exp(-.5 * r * r) * max(0., 1. - 1.62 * dot(c, vec3(.333)));
+
+  // the sunbeam and the patch of light that follow the mouse
   float d = ((uv.x - uBeam) * uAspect - .133 - .612 * (.5 - uv.y)) / .296;
   c *= 1. + exp(-.5 * d * d) * mix(.36, .10, smoothstep(0., .65, uv.y));
   c += vec3(.160, .143, .102) * trail.z * smoothstep(.04, .26, dot(c, vec3(.333)));   // less on black
+
+  // fine film grain, it does not move
+  c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .032;
   color = vec4(c, 1.);
 }`;
 
@@ -57,7 +81,7 @@ export function createPlateLight(canvas: HTMLCanvasElement, plate: HTMLImageElem
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, plate);
   texture(1);                                                    // unit 1 stays active, only the trail changes
   const uniform = (name: string) => gl.getUniformLocation(program, name);
-  const uCover = uniform("uCover"), uAspect = uniform("uAspect"), uBeam = uniform("uBeam");
+  const uCover = uniform("uCover"), uAspect = uniform("uAspect"), uBeam = uniform("uBeam"), uPicture = uniform("uPicture");
   gl.uniform1i(uniform("uPlate"), 0);
   gl.uniform1i(uniform("uTrail"), 1);
 
@@ -94,6 +118,7 @@ export function createPlateLight(canvas: HTMLCanvasElement, plate: HTMLImageElem
       const picture = plate.naturalWidth / plate.naturalHeight;
       gl.uniform2f(uCover, Math.min(1, aspect / picture), Math.min(1, picture / aspect));
       gl.uniform1f(uAspect, aspect);
+      gl.uniform1f(uPicture, picture);
       first = true;
     },
 
