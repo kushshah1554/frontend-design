@@ -6,6 +6,7 @@ import { frontLegReady } from "@/lib/intro";
 import { legFrameAt } from "@/lib/leg-frames";
 import { useScreen } from "@/lib/mode";
 import { layer, LEG_FRAMES, map, vh } from "@/lib/scroll-map";
+import SockGlow from "@/sections/SockGlow";
 
 /** Frames of one leg set for this screen. */
 export const useLegFrames = (set: "legs-back" | "legs-front") => {
@@ -59,10 +60,12 @@ export default function Legs() {
 
   return (
     <div ref={root} id="legs" className="pointer-events-none fixed inset-x-0 top-0 h-svh overflow-hidden" style={{ zIndex: layer.legs }} aria-hidden>
-      <canvas ref={copy} className="leg-back leg-frame hidden [.legs-landing>&]:block" />
-      <FrameSequence ref={frontLeg} {...useLegFrames("legs-front")} onReady={frontLegReady.open} className="leg-front leg-frame" />
-      {/* Light sweep of the hero. It has to lie over this leg, so it lives here. It fades out above the dark edge. */}
-      <div className="light-band absolute -top-[20svh] left-0 h-[140svh] w-[36vw] bg-linear-to-r from-transparent via-[#FFE9B8]/15 to-transparent mask-b-from-60% mask-b-to-80% opacity-0 [.legs-landing>&]:hidden" />
+      {/* The hero moves .leg-move with the mouse, this layer itself moves with the scroll. */}
+      <div className="leg-move absolute inset-0">
+        <canvas ref={copy} className="leg-back leg-frame hidden [.legs-landing_&]:block" />
+        <FrameSequence ref={frontLeg} {...useLegFrames("legs-front")} onReady={frontLegReady.open} className="leg-front leg-frame" />
+        <SockGlow leg="/media/legs-front/000.webp" left={63} right={71} top={27} bottom={56} />
+      </div>
     </div>
   );
 }

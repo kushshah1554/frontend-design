@@ -143,8 +143,7 @@ body {
   .btn-large .btn-tile { width: 36px; height: 36px; }
 }
 
-/* ---------- Hero picture ---------- */
-.hero-plate { background: url(/media/hero-plate.webp) center / cover; }
+/* ---------- Hero picture: HeroPlate.tsx on large screens, a background on phones ---------- */
 .leg-frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 @media (width < 900px) {                   /* the picture is the upper part, the text stands under it */
   :root { --scene: max(38svh, min(48svh, 100svh - 345px)); } /* 345px = room for the text */
@@ -156,18 +155,11 @@ body {
   .hero-line > * { width: 100%; white-space: normal !important; }
 }
 
-/* ---------- Hero headline: three copies on top of each other ---------- */
+/* ---------- Hero headline: copies on top of each other, the gold ones are in light-sweep.css ---------- */
 .hero-line > * { position: absolute; top: 0; left: 0; white-space: nowrap; }
 .hero-burn { mix-blend-mode: overlay; }
 .hero-solid { opacity: .85; mask: linear-gradient(90deg, transparent 55%, #000 78%); }
 .hero-solid .sweep { --final: #E8D9AC; }
-.hero-gold {                               /* --g: center of the passing light, 0 = left end, 1 = right end */
-  --g: -1; --c: calc(var(--g) * 100%);
-  color: transparent; opacity: .7;
-  background: linear-gradient(110deg, transparent calc(var(--c) - 14%), #F2B84B var(--c), transparent calc(var(--c) + 14%));
-  -webkit-background-clip: text;
-  background-clip: text;
-}
 
 /* ---------- Legs in the tech section: darker than in the hero ---------- */
 .legs-landing .leg-front { filter: brightness(.8); }
@@ -300,7 +292,7 @@ body {
 /* ---------- Reduced motion: what the scripts do not set is already in its last place ---------- */
 @media (prefers-reduced-motion: reduce) {
   .sweep { --p: 1; }
-  .hero-gold, .light-band, .wash-shafts { display: none; }
+  .wash-shafts { display: none; }
   .rec-dot, .sound-bar { animation: none; }
   .wash-light { height: 100svh; translate: none; mask: none; }
   #team { bottom: 100svh !important; }         /* the initials are the last screen of the tech section */

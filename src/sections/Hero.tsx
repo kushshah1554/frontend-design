@@ -1,5 +1,5 @@
 "use client";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Button from "@/components/Button";
 import FrameSequence from "@/components/FrameSequence";
 import Mark from "@/components/Mark";
@@ -12,10 +12,14 @@ import { frontLegReady, heroEnter, heroReady, stageReady } from "@/lib/intro";
 import { box, map, vh } from "@/lib/scroll-map";
 import { motion } from "@/lib/motion";
 import { world } from "@/lib/world";
+import HeroPlate from "./HeroPlate";
+import SockGlow from "./SockGlow";
+import { useLightSweep } from "./useLightSweep";
+import "./light-sweep.css";
 
 const m = map.hero;
 const t = content.hero;
-const PLATE = "/media/hero-plate.webp"; // the background itself is in globals.css
+const PLATE = "/media/hero-plate.webp";
 const PLACES = [[42.1, 64.9], [38.8, 50.8], [33.3, 70], [38, 58.5]]; // vw, vh of the dot
 const TURN = 3; // seconds per rotating line
 
@@ -48,6 +52,9 @@ export default function Hero() {
   const root = useRef<HTMLElement>(null);
   const lines = useRef<(ScrambleHandle | null)[]>([]);
   const backReady = useRef(() => {});
+  const [introGone, setIntroGone] = useState(false);
+  useEffect(() => { void heroEnter.opened.then(() => setIntroGone(true)); }, []);
+  useLightSweep(introGone);
 
   useMode(({ phone, calm }, contextSafe) => {
     const hero = root.current!;
@@ -91,11 +98,6 @@ export default function Hero() {
     gsap.fromTo(q(".hint"), { opacity: 1 }, { opacity: 0, ease: "none", scrollTrigger: scrubbed(() => vh(m.hintGone), () => vh(5)) });
 
     // ---------- always alive, while the hero is on screen ----------
-    const light = gsap.timeline({ repeat: -1, repeatDelay: 2.9, defaults: { duration: 1.1, ease: "sine.inOut" } })
-      .fromTo(q(".hero-gold"), { "--g": -0.3 }, { "--g": 1.3 }, 0)
-      .fromTo(legs.querySelector(".light-band"),
-        { x: () => innerWidth * -0.43, skewX: -20, opacity: 1 }, { x: () => innerWidth * 1.07 }, 0);
-
     const rotating = gsap.timeline({ repeat: -1 });
     const slots = q(".turn");
     slots.forEach((slot, i) => {
@@ -113,7 +115,7 @@ export default function Hero() {
       .set({}, {}, 1.45);
 
     const blink = gsap.fromTo(q(".trk-dot"), { opacity: 1 }, { opacity: 0.15, duration: 0.6, ease: "steps(1)", repeat: -1, yoyo: true });
-    const loops = [light, ball, blink, ...(phone ? [] : [rotating])].map((l) => l.pause());
+    const loops = [ball, blink, ...(phone ? [] : [rotating])].map((l) => l.pause());
     if (phone) rotating.kill();
     const drift = dust(q("canvas.dust")[0] as HTMLCanvasElement);
 
@@ -134,13 +136,11 @@ export default function Hero() {
 
     // ---------- mouse ----------
     const leg = { x: 0, y: 0 };
-    const all = [q("canvas.leg")[0], ...legs.querySelectorAll("canvas")];
+    const all = [q(".leg-move")[0], legs.querySelector(".leg-move")];
     const setX = gsap.quickSetter(all, "x", "px"), setY = gsap.quickSetter(all, "y", "px");
-    const place = () => { setX(leg.x); setY(leg.y); }; // one value for all layers, so they cannot drift apart
-    const legX = gsap.quickTo(leg, "x", { duration: 0.8, ease: "power2.out", onUpdate: place });
-    const legY = gsap.quickTo(leg, "y", { duration: 0.8, ease: "power2.out", onUpdate: place });
-    const glowX = gsap.quickTo(q(".glow"), "x", { duration: 0.9, ease: "power2.out" });
-    const glowY = gsap.quickTo(q(".glow"), "y", { duration: 0.9, ease: "power2.out" });
+    const place = () => { setX(leg.x); setY(leg.y); }; // one value for both layers, so they cannot drift apart
+    const legX = gsap.quickTo(leg, "x", { duration: 0.9, ease: "power3", onUpdate: place });
+    const legY = gsap.quickTo(leg, "y", { duration: 0.9, ease: "power3", onUpdate: place });
     const worldX = gsap.quickTo(world, "mx", { duration: 0.8, ease: "power2.out" });
     const worldY = gsap.quickTo(world, "my", { duration: 0.8, ease: "power2.out" });
     const coords = q(".coords")[0];
@@ -152,10 +152,8 @@ export default function Hero() {
       if (!onScreen || !entered) return;
       // "cover" cuts this much off the top. The legs may only sink that far, or their cut upper end shows.
       const spare = Math.max(0, ((innerWidth * 9) / 16 - innerHeight) / 2);
-      legX(-7 * mx);
-      legY(Math.min(-5 * my, spare));
-      glowX(e.clientX);
-      glowY(e.clientY + scrollY);
+      legX(-9 * mx);
+      legY(Math.min(-5.5 * my, spare));
       coords.textContent = `X ${(66.3 + mx * 2).toFixed(1)}  Y ${(39.7 + my * 2).toFixed(1)}`;
     };
     addEventListener("pointermove", onMove);
@@ -203,20 +201,20 @@ export default function Hero() {
       style={box(m)}
     >
       <Mark id="hero" top={0} />
-      <FrameSequence ref={backLeg} {...useLegFrames("legs-back")} onReady={() => backReady.current()} className="leg leg-frame" />
+      <HeroPlate src={PLATE} />
+      <div className="leg-move pointer-events-none absolute inset-0">
+        <FrameSequence ref={backLeg} {...useLegFrames("legs-back")} onReady={() => backReady.current()} className="leg leg-frame" />
+        <SockGlow leg="/media/legs-back/000.webp" left={81} right={86.5} top={23} bottom={59} />
+      </div>
 
       <div className="hero-line headline absolute top-[19.2svh] left-(--margin) text-[9.25vw] phone:top-[max(14svh,84px)] phone:right-(--margin) phone:text-[min(19vw,13svh)]">
         <h1 className="hero-burn cap"><Sweep to="cream">{t.line}</Sweep></h1>
         <div className="hero-solid cap" aria-hidden><Sweep to="cream">{t.line}</Sweep></div>
-        <div className="hero-gold cap" aria-hidden>{t.line}</div>
+        <div className="hero-gold hero-gold-wall cap" aria-hidden>{t.line}</div>
+        <div className="hero-gold hero-gold-solid cap" aria-hidden>{t.line}</div>
       </div>
 
       <canvas className="dust motion-reduce:hidden pointer-events-none absolute inset-0 size-full" aria-hidden />
-      <div
-        className="glow phone:hidden motion-reduce:hidden pointer-events-none absolute top-[-22.5vw] left-[-22.5vw] size-[45vw] opacity-[.16] mix-blend-screen"
-        style={{ background: "radial-gradient(closest-side, #FFC46B, transparent)" }}
-        aria-hidden
-      />
       <div
         className="edge pointer-events-none absolute inset-x-0 bottom-0"
         style={{ height: `${m.edge}svh`, background: "url(/media/hero-edge.webp) 0 0 / 100% 100%" }}

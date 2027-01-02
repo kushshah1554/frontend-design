@@ -1,0 +1,25 @@
+/* The light that passes over the headline and the two socks */
+.sock-glow {
+  /* the same box as the leg picture with object-fit: cover, so all numbers are parts of that picture */
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  width: max(100vw, 100vh * var(--ratio)); aspect-ratio: var(--ratio);
+  overflow: hidden; visibility: hidden;
+  pointer-events: none; mix-blend-mode: screen;
+  mask:
+    var(--leg) center / 100% 100% no-repeat,
+    linear-gradient(90deg, transparent calc(var(--l) - 1%), #000 calc(var(--l) + 1%), #000 calc(var(--r) - 1%), transparent calc(var(--r) + 1%)),
+    linear-gradient(transparent calc(var(--t) - 3%), #000 calc(var(--t) + 3%), #000 calc(var(--b) - 4%), transparent calc(var(--b) + 4%));
+  mask-composite: intersect;
+}
+.sock-glow i {
+  position: absolute; top: 0; left: 0; width: 38%; height: 100%; will-change: transform;
+  background: linear-gradient(90deg, transparent, rgb(132 124 106 / .14) 13%, rgb(132 124 106 / .5) 29%, rgb(132 124 106) 45% 55%, rgb(132 124 106 / .5) 71%, rgb(132 124 106 / .14) 87%, transparent);
+}
+.hero-gold {
+  visibility: hidden; pointer-events: none; color: transparent;
+  background: linear-gradient(100deg, transparent, rgb(242 184 75 / .5) 32%, #F2B84B 50%, rgb(242 184 75 / .5) 68%, transparent) no-repeat 0 0 / 70vw 100%;
+  background-clip: text; -webkit-background-clip: text;
+}
+.hero-gold-wall { mix-blend-mode: overlay; }
+.hero-gold-solid { opacity: .8; mask: linear-gradient(90deg, transparent 55%, #000 78%); }
+@media (width < 900px) { .sock-glow { display: none; } }  /* the leg pictures of phones have another shape */
