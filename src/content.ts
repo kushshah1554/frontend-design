@@ -36,8 +36,8 @@ export const content = {
     title: ["Talk", "from the", "bench"],
     items: [
       // *word* turns orange
-      { quote: "Put a *real* customer quote here, two short lines.", name: "Player name", role: "Team · Position" },
-      { quote: "Put a second real quote here. Up to three short lines fit well.", name: "Player name", role: "Team · Number" },
+      { quote: "Still *dry* — even though I played a whole game.", name: "Player name", role: "Team · Position" },
+      { quote: "These socks really form in your feet and help you move a lot better.", name: "Player name", role: "Team · Number" },
     ],
     camera: { rec: "Rec", cam: "Cam", format: "9:16 · 60fps" },
     playClip: "Play the clip of",
