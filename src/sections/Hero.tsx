@@ -178,6 +178,9 @@ export default function Hero() {
         <FrameSequence ref={backLeg} {...useLegFrames("legs-back")} onReady={() => backReady.current()} className="leg leg-frame" />
         <SockGlow leg="/media/legs-back/000.webp" left={81} right={86.5} top={23} bottom={59} />
       </div>
+      {/* The floor out of focus, with the shadow of the shoe. <ShoeFade> lays the same picture over the front shoe. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/media/hero-floor.webp" alt="" className="hero-picture pointer-events-none" />
 
       <div className="hero-line headline absolute top-[19.2svh] left-(--margin) text-[9.25vw] phone:top-[max(14svh,84px)] phone:right-(--margin) phone:text-[min(19vw,13svh)]">
         <h1 className="hero-burn cap"><Sweep to="cream">{t.line}</Sweep></h1>

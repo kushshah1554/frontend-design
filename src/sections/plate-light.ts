@@ -1,7 +1,7 @@
 // The court picture with its light. Plain WebGL2, no library.
 // 1. Trail: a soft patch of light stays where the mouse was moving, and the picture bends a little there.
 // 2. Beam: a wide slanted sunbeam on the wall leans slowly toward the mouse.
-// 3. Always there: brighter wall, soft floor in front of the shoe, film grain.
+// 3. Always there: brighter wall, warm light under the heel, film grain. The soft floor is a picture, hero-floor.webp.
 const COLS = 160, ROWS = 90;                                     // the trail is a small, soft map
 const RADIUS = 0.132, CORE = 0.025;                              // size of the patch, part of the screen height
 const FADE = 0.9;                                                // seconds until about a third of the light is left
@@ -22,18 +22,12 @@ void main() {
   vec2 q = (uv + trail.xy / vec2(uAspect, 1.) - .5) * uCover + .5;   // the place in the picture
   vec3 c = texture(uPlate, q).rgb;
 
-  // the floor in front of the shoe is out of focus, with warm light under the heel
-  float soft = smoothstep(.862, .895, q.y) * smoothstep(.45, .49, q.x) * smoothstep(.79, .755, q.x);
-  if (soft > 0.) {
-    vec3 sum = c;
-    for (int i = 1; i < 25; i++) {
-      float a = float(i) * 2.4;
-      sum += texture(uPlate, q + vec2(cos(a) / uPicture, sin(a)) * sqrt(float(i) / 24.) * .010).rgb;
-    }
-    c = mix(c, sum / 25., soft);
+  // warm light under the heel
+  float ground = smoothstep(.862, .895, q.y) * smoothstep(.45, .49, q.x) * smoothstep(.79, .755, q.x);
+  if (ground > 0.) {
     vec2 heel = vec2(q.x * uPicture - 1.2985, q.y - .9523);
     heel = pow(vec2(abs(heel.x), max(0., -heel.y - .16 * heel.x)) / vec2(.136, .036), vec2(4.));
-    c = mix(c, vec3(.764, .564, .261), .65 * exp(-heel.x - heel.y) * soft);
+    c = mix(c, vec3(.764, .564, .261), .90 * exp(-heel.x - heel.y) * ground);
   }
 
   // room light: the middle of the wall is brighter, bright places stay as they are

@@ -28,6 +28,6 @@
   position: absolute; left: 50%; top: 50%; translate: -50% -50%;
   width: max(100vw, 100vh * var(--ratio)); aspect-ratio: var(--ratio); pointer-events: none;
   mask: var(--leg) center / 100% 100% no-repeat;
-  background: linear-gradient(transparent 78.5%, rgb(38 36 28 / .05) 80.4%, rgb(38 36 28 / .13) 81.6%, rgb(38 36 28 / .28) 83.7%, rgb(38 36 28 / .47) 85.9%, rgb(38 36 28 / .56) 87.6%, rgb(38 36 28 / .64) 90.5%);
+  background: url(/media/hero-floor.webp) center / 100% 100%, linear-gradient(transparent 78.5%, rgb(38 36 28 / .03) 80.4%, rgb(38 36 28 / .08) 81.6%, rgb(38 36 28 / .17) 83.7%, rgb(38 36 28 / .28) 85.9%, rgb(38 36 28 / .34) 87.6%, rgb(38 36 28 / .38) 90.5%);
 }
 @media (width < 900px) { .sock-glow, .shoe-fade { display: none; } }  /* the leg pictures of phones have another shape */
