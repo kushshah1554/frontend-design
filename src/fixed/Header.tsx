@@ -48,7 +48,7 @@ export default function Header() {
       style={{ zIndex: layer.header }}
     >
       <a href="#hero" aria-label={content.brand}><Logo className="w-[77px]" /></a>
-      <Button href="#finale" large>{content.cta}</Button>
+      <Button href="/kit" large>{content.cta}</Button>
     </header>
   );
 }

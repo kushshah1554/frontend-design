@@ -199,7 +199,7 @@ export default function Hero() {
           <strong className="font-semibold text-white">{content.brand}</strong> — {t.body}
         </p>
         <div className="hero-buttons absolute top-[68.2svh] left-(--margin) flex gap-5 *:invisible phone:static phone:mt-5 phone:flex-wrap phone:gap-3">
-          <Button href="#finale">{content.cta}</Button>
+          <Button href="/kit">{content.cta}</Button>
           <Button href="#tech" variant="ghost">{t.secondCta}</Button>
         </div>
       </div>

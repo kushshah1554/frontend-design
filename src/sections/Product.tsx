@@ -134,7 +134,7 @@ export default function Product() {
             ))}
 
             <div className="product-button absolute inset-x-0 bottom-[5svh] flex phone:bottom-[90px] justify-center">
-              <Button href="#finale" variant="dark">{t.cta}</Button>
+              <Button href="/kit" variant="dark">{t.cta}</Button>
             </div>
           </div>
         </div>

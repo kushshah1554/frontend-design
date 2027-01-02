@@ -105,7 +105,7 @@ export function Initials() {
         </div>
         <h3 className="panel-line relative font-mono text-[34px]/[1.2] font-bold uppercase phone:text-[22px]">{t.title}</h3>
         <p className="panel-text relative mt-4 mb-7 text-[17px]/[1.7] text-cream/80 phone:mt-2 phone:mb-4 phone:text-[14px]/[1.5]">{t.text}</p>
-        <div className="panel-line relative"><Button href="#finale">{t.cta}</Button></div>
+        <div className="panel-line relative"><Button href="/kit">{t.cta}</Button></div>
       </div>
     </div>
   );
