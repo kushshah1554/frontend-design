@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState, type ReactNode } from "react";
 import Button from "@/components/Button";
+import DoorLink from "@/components/DoorLink";
 import Logo from "@/components/Logo";
 import Sweep from "@/components/Sweep";
 import { content } from "@/content";
@@ -98,9 +99,7 @@ export default function Kit() {
   );
 
   const back = (children: ReactNode, className: string, label?: string) => (
-    // a full page load on purpose: the intro and the hero start only once per load
-    // eslint-disable-next-line @next/next/no-html-link-for-pages
-    <a href="/#intro" aria-label={label} className={`outline-offset-4 focus-visible:outline-2 focus-visible:outline-orange ${className}`}>{children}</a>
+    <DoorLink href="/" aria-label={label} className={`outline-offset-4 focus-visible:outline-2 focus-visible:outline-orange ${className}`}>{children}</DoorLink>
   );
 
   return (

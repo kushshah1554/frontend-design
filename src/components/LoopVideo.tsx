@@ -33,7 +33,7 @@ export default function LoopVideo({ name, className }: Props) {
     const unwatch = motion.on(sync);
     near.observe(v);
     visible.observe(v);
-    return () => { near.disconnect(); visible.disconnect(); unwatch(); };
+    return () => { near.disconnect(); visible.disconnect(); unwatch(); v.pause(); };
   }, [name]);
 
   return <video ref={video} className={className} muted loop playsInline preload="none" aria-hidden />;

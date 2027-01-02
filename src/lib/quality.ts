@@ -12,7 +12,7 @@ export function measureQuality() {
     time += delta;
     frames++;
     if (time < 2000) return;
-    quality.low = time / frames > 20;
+    quality.low ||= time / frames > 20;
     stop();
   };
   const stop = () => {

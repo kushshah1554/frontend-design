@@ -119,3 +119,6 @@ export const content = {
   sections: { open: "Choose a section", list: "Sections" },
   sound: "Sound",
 } as const;
+
+/** The name on the doors, for each page. */
+export const doorNames: Record<string, string> = { "/": "Court", "/kit": "Kit room" };

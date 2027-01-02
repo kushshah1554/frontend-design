@@ -123,6 +123,13 @@ export function makeCards(phone: boolean, calm: boolean, main: THREE.Perspective
       });
       waiting.splice(0, Infinity, ...textures());
     },
+    /** The scene is over: the clips stop loading, everything leaves the graphics card. */
+    dispose() {
+      videos.forEach((v) => { v.pause(); v.removeAttribute("src"); v.load(); });
+      [...textures(), ...posters].forEach((texture) => texture?.dispose());
+      cards.forEach(({ material }) => material.dispose());
+      geometry.dispose();
+    },
     /** Sends one picture to the graphics card. Called on every tick, so they never arrive all at once. */
     warm(gl: THREE.WebGLRenderer) {
       const next = waiting.shift();

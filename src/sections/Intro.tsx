@@ -13,13 +13,13 @@ const HOLD = 0.15;
 const ZOOM = 1;
 const END = COUNT + HOLD + ZOOM;
 const within = (ms: number, gate: Promise<void>) => Promise.race([gate, new Promise((resolve) => setTimeout(resolve, ms))]);
-// The kit page links back to /#intro, and page.tsx adds it for the back arrow: seen already, go straight to the hero. globals.css hides the intro before this code runs.
+// layout.tsx adds #intro for the back arrow from another website: seen already, go straight to the hero. globals.css hides the intro before this code runs.
 // Read once, because the hash is removed below while effects can still be waiting.
 const seen = typeof location !== "undefined" && location.hash === "#intro";
 const noIntro = () => motion.paused || seen; // paused is also true with reduced motion
 
 /** Inert, because Tab would focus links under the intro and scroll to them. */
-const covered = (on: boolean) => { document.getElementById("main")!.inert = on; };
+const covered = (on: boolean) => { document.getElementById("main")?.toggleAttribute("inert", on); }; // gone when the visitor has left
 const unlock = () => { covered(false); lenis?.start(); };
 
 /** Black screen with the number cut out of it. */

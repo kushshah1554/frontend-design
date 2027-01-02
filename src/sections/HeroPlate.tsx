@@ -1,5 +1,5 @@
 "use client";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { gsap, useMode } from "@/lib/gsap";
 import { createPlateLight } from "./plate-light";
 
@@ -8,6 +8,16 @@ import { createPlateLight } from "./plate-light";
 export default function HeroPlate({ src }: { src: string }) {
   const image = useRef<HTMLImageElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+
+  const lit = useRef(false);
+  // The visitor leaves the home page: give the WebGL context back, browsers only allow a few of them.
+  // React also runs this while the canvas stays (Strict Mode, hot reload), and a canvas without its context is white. So look later.
+  useEffect(() => {
+    const view = canvas.current!;
+    return () => {
+      setTimeout(() => { if (lit.current && !view.isConnected) view.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext(); }, 1000);
+    };
+  }, []);
 
   useMode(({ phone, calm }) => {
     const img = image.current!, view = canvas.current!;
@@ -19,6 +29,7 @@ export default function HeroPlate({ src }: { src: string }) {
       if (!alive) return;
       const light = createPlateLight(view, img);
       if (!light) return;                                        // no WebGL: the plain picture stays
+      lit.current = true;
 
       let mouse: { x: number; y: number } | null = null;
       const resize = () => {
@@ -48,6 +59,7 @@ export default function HeroPlate({ src }: { src: string }) {
         removeEventListener("pointermove", move);
         view.removeEventListener("webglcontextlost", lost);
         gsap.ticker.remove(tick);
+        view.style.opacity = "0";                                // the plain picture shows until the light is back
       };
     }).catch(() => {});
     return () => { alive = false; stop(); };

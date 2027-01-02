@@ -64,7 +64,7 @@ export default function Legs() {
       {/* The hero moves .leg-move with the mouse, this layer itself moves with the scroll. */}
       <div className="leg-move absolute inset-0">
         <canvas ref={copy} className="leg-back leg-frame hidden [.legs-landing_&]:block" />
-        <FrameSequence ref={frontLeg} {...useLegFrames("legs-front")} onReady={frontLegReady.open} className="leg-front leg-frame" />
+        <FrameSequence ref={frontLeg} {...useLegFrames("legs-front")} onReady={() => frontLegReady.open()} className="leg-front leg-frame" />
         <ShoeFade leg="/media/legs-front/000.webp" />
         <SockGlow leg="/media/legs-front/000.webp" left={63} right={71} top={27} bottom={56} />
       </div>

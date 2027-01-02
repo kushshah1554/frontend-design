@@ -27,6 +27,7 @@ function Scene() {
   useEffect(() => {
     let dead = false;
     let stop = () => {};
+    const ready = stageReady.open;
 
     // Built in small steps with frames in between, so the counter of the intro never stops.
     const build = async () => {
@@ -48,7 +49,7 @@ function Scene() {
       get().advance(0);
       await breathe();
       gl.domElement.style.visibility = "";
-      stageReady.open();
+      ready();
       if (dead) return;
 
       // GSAP renders the scene, so the 3D picture and the page move in the same frame.
@@ -91,8 +92,7 @@ function Scene() {
         gsap.ticker.remove(tick);
         removeEventListener("pointermove", move);
         document.documentElement.removeEventListener("pointerleave", leave);
-        cards.pause();
-        cards.free();
+        cards.dispose();
         scene.remove(cards.object);
         if (!sock) return;
         scene.remove(sock.object);

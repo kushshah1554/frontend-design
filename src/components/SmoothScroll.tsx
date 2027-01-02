@@ -4,13 +4,11 @@ import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { useScreen } from "@/lib/mode";
-import { measureQuality } from "@/lib/quality";
 
 export let lenis: Lenis | null = null; // null with reduced motion
 
 export default function SmoothScroll({ children }: { children: React.ReactNode }) {
   const { calm } = useScreen();
-  useEffect(measureQuality, []);
   useEffect(() => {
     gsap.ticker.lagSmoothing(0);
     if (calm) return;

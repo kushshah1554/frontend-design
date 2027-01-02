@@ -309,7 +309,7 @@ body {
 }
 .yarn:focus-visible { outline: 2px solid var(--orange); outline-offset: 8px; }
 
-/* ---------- Back from the kit page: straight to the hero ---------- */
+/* ---------- Back arrow from another website, see layout.tsx: straight to the hero ---------- */
 #intro:target { display: none; }
 
 /* ---------- Kit page: the last step ---------- */

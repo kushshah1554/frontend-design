@@ -42,7 +42,8 @@ export default function Hero() {
     const plate = new Image();
     plate.src = PLATE;
     const back = new Promise<void>((resolve) => { backReady.current = resolve; });
-    Promise.allSettled([plate.decode(), back, frontLegReady.opened, stageReady.opened]).then(() => heroReady.open());
+    const ready = heroReady.open;
+    Promise.allSettled([plate.decode(), back, frontLegReady.opened, stageReady.opened]).then(() => ready());
 
     // ---------- headline from margin to margin. Two lines of a fixed size on phones ----------
     const group = q(".hero-line")[0] as HTMLElement;
@@ -139,10 +140,10 @@ export default function Hero() {
 
     // ---------- entrance ----------
     // Header and sound button fade in at the same moment, in their own files.
-    const enter = contextSafe((exit: "full" | "skip") => {
+    const enter = contextSafe((exit: "full" | "skip" | "doors") => {
       if (dead) return;
       const rise = [{ autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0 }] as const;
-      gsap.timeline({ defaults: { duration: 0.45, ease: "power1.out" } })
+      const tl = gsap.timeline({ defaults: { duration: 0.45, ease: "power1.out" } })
         .fromTo(q(".hero-sub .sweep"), { "--p": 0 }, { "--p": 1, duration: 0.65, ease: "none" }, 0.8)
         .fromTo(q(".hero-line .sweep"), { "--p": 0 }, { "--p": 1, duration: 1, ease: "none" }, exit === "skip" ? 1 : 0)
         .fromTo(q(".hero-body"), ...rise, 1.65)
@@ -150,6 +151,7 @@ export default function Hero() {
         .call(() => { entered = true; wake(); }, undefined, 2)
         .fromTo(q(".late"), { autoAlpha: 0 }, { autoAlpha: 1 }, 2)
         .fromTo(q(".late-hint"), { autoAlpha: 0 }, { autoAlpha: 1 }, 2.3);
+      if (exit === "doors") tl.progress(1); // back from another page: everything is already there
     });
     heroEnter.opened.then(enter);
 

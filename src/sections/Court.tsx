@@ -16,6 +16,7 @@ export default function Court() {
     const stage3d = document.getElementById("stage3d")!; // fixed layers: canvas and the front copy of the rays
     const raysFront = stage3d.querySelector(".rays-front");
 
+    world.far = false; // may be left over from the last visit
     ScrollTrigger.create({
       start: () => vh((calm ? m.calm.coverTo : m.coverTo) + FAR), end: "max",
       onToggle: (self) => { world.far = self.isActive; },

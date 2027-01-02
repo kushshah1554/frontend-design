@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ComponentProps, type ReactNode, type RefObject } from "react";
+import { useLayoutEffect, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
 import Button from "@/components/Button";
 import { content } from "@/content";
 
@@ -22,8 +22,14 @@ type Props = { ref: RefObject<HTMLDialogElement | null>; rows: [string, string][
 /** The last step: who is asking, next to what they chose. */
 export default function KitReview({ ref, rows, cost, onSend }: Props) {
   const [opened, setOpened] = useState(false);
+  // Left with the back arrow: Next.js keeps this page hidden, and an open dialog would lock the scrolling of the next one.
+  useLayoutEffect(() => {
+    const dialog = ref.current!;
+    return () => dialog.close();
+  }, [ref]);
   return (
     <dialog
+      data-lenis-prevent // or the wheel scrolls the page under it
       ref={ref} aria-labelledby="review-title" onClose={() => setOpened(false)}
       className="kit-review m-auto max-h-[92svh] w-[min(1366px,92vw)] max-w-none overflow-y-auto overscroll-contain border border-cream/20 bg-tech text-cream phone:m-0 phone:h-svh phone:max-h-none phone:w-full phone:border-0"
     >

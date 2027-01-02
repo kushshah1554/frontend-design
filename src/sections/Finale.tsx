@@ -137,6 +137,7 @@ export default function Finale({ year }: { year: number }) {
     // The sock at half brightness, drawn once. A CSS filter would be computed in every frame.
     const sock = q(".leg-lit")[0] as HTMLImageElement;
     sock.decode().then(() => {
+      if (!sock.isConnected) return; // the visitor has left
       const c = q(".leg-dim")[0] as HTMLCanvasElement, ctx = c.getContext("2d")!;
       c.width = sock.naturalWidth;
       c.height = sock.naturalHeight;

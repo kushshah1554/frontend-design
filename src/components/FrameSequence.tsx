@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
+import { whenDoorsOpen } from "@/lib/doors";
 
 export type SeqHandle = { draw: (progress: number) => void };
 type Props = { count: number; url: (i: number) => string; className?: string; /** The first frame is drawn. */ onReady?: () => void; ref?: Ref<SeqHandle> };
@@ -75,6 +76,8 @@ export default function FrameSequence({ count, url, className, onReady, ref }: P
     const worker = async () => {
       while (queue.length && !dead) {
         const i = queue.shift()!;
+        if (i) await whenDoorsOpen(); // decoding all frames would make the doors stutter
+        if (dead) return;
         const res = await fetch(url(i));
         if (!res.ok) continue;
         const file = await res.blob();
