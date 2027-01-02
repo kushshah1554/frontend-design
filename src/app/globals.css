@@ -309,6 +309,9 @@ body {
 }
 .yarn:focus-visible { outline: 2px solid var(--orange); outline-offset: 8px; }
 
+/* ---------- Back from the kit page: straight to the hero ---------- */
+#intro:target { display: none; }
+
 /* ---------- Kit page: the last step ---------- */
 .kit-review { scrollbar-width: thin; scrollbar-color: rgb(245 241 227 / .3) transparent; }
 .kit-review::backdrop { background: rgb(6 5 4 / .8); backdrop-filter: blur(10px); }

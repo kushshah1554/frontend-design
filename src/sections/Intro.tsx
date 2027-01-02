@@ -13,7 +13,10 @@ const HOLD = 0.15;
 const ZOOM = 1;
 const END = COUNT + HOLD + ZOOM;
 const within = (ms: number, gate: Promise<void>) => Promise.race([gate, new Promise((resolve) => setTimeout(resolve, ms))]);
-const calm = () => motion.paused; // also true with reduced motion
+// The kit page links back to /#intro, and page.tsx adds it for the back arrow: seen already, go straight to the hero. globals.css hides the intro before this code runs.
+// Read once, because the hash is removed below while effects can still be waiting.
+const seen = typeof location !== "undefined" && location.hash === "#intro";
+const noIntro = () => motion.paused || seen; // paused is also true with reduced motion
 
 /** Inert, because Tab would focus links under the intro and scroll to them. */
 const covered = (on: boolean) => { document.getElementById("main")!.inert = on; };
@@ -62,8 +65,9 @@ export default function Intro() {
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    if (calm()) return;
+    if (motion.paused && !seen) return;
     ScrollTrigger.clearScrollMemory("manual"); // a reload starts at the top again
+    if (seen) { scrollTo(0, 0); return; }
     covered(true);
     // Lenis is created in the effect of a parent, which runs after this one.
     queueMicrotask(() => {
@@ -74,9 +78,12 @@ export default function Intro() {
   }, []);
 
   useGSAP((_, contextSafe) => {
-    if (calm()) {
+    if (noIntro()) {
       heroEnter.open("full");
-      gsap.to(root.current, { opacity: 0, duration: 0.4, onComplete: () => setDone(true) });
+      gsap.to(root.current, { opacity: 0, duration: 0.4, onComplete: () => {
+        if (seen) history.replaceState(null, "", "/"); // a reload plays the intro again
+        setDone(true);
+      } });
       return;
     }
 

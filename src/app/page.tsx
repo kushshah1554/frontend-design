@@ -27,6 +27,8 @@ export default async function Home() {
     <SmoothScroll>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-90 focus:bg-cream focus:px-5 focus:py-3 focus:text-ink">{content.toContent}</a>
       <Intro />
+      {/* The back arrow does the same as the link on the kit page. Inline and replace(), so that :target is set before the first paint. */}
+      <script dangerouslySetInnerHTML={{ __html: `if(location.hash==="#intro"||performance.getEntriesByType("navigation")[0]?.type==="back_forward")location.replace("#intro")` }} />
       <Header />
       <SoundButton />
       <main id="main" tabIndex={-1} className="outline-none">

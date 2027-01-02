@@ -100,7 +100,7 @@ export default function Kit() {
   const back = (children: ReactNode, className: string, label?: string) => (
     // a full page load on purpose: the intro and the hero start only once per load
     // eslint-disable-next-line @next/next/no-html-link-for-pages
-    <a href="/" aria-label={label} className={`outline-offset-4 focus-visible:outline-2 focus-visible:outline-orange ${className}`}>{children}</a>
+    <a href="/#intro" aria-label={label} className={`outline-offset-4 focus-visible:outline-2 focus-visible:outline-orange ${className}`}>{children}</a>
   );
 
   return (
